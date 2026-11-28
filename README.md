@@ -74,4 +74,9 @@ Urlaubsbegleit-APP für private Gruppe an Leuten mit Notifcations. Hauptsächlic
 - Personen gruscheln
 - Küchendienst Tausch Antrag
 - 11er Tee Hütte
-- 
+- Beerpong Scoring Board
+- Bewertung deines Fahrers (Uber)
+- Punktesystem für alle möglichen Aktivitäten
+- Minigames für die Fahrt inkl Scoreboard
+- Social Media Sharepic Generator inkl. Gif/Video
+- Interaktive Spiele wie ICQ/iMessage
