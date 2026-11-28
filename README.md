@@ -87,3 +87,4 @@ Urlaubsbegleit-APP für private Gruppe an Leuten mit Notifcations. Hauptsächlic
   - Schiffe versenken
   - nicht über Hunde stolpern
   - Kindergeräusche so gut es geht nachmachen
+  - beide machen Fotos und erraten aus vorgegeben Antworten was der andere für eine Aufgabe hatte
