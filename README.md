@@ -80,3 +80,8 @@ Urlaubsbegleit-APP für private Gruppe an Leuten mit Notifcations. Hauptsächlic
 - Minigames für die Fahrt inkl Scoreboard
 - Social Media Sharepic Generator inkl. Gif/Video
 - Interaktive Spiele wie ICQ/iMessage
+  - Unhinged Beerpong/Minigolf ähnlich what the Golf
+  - bekannte Spiele mit falschen Regeln (Schach, Tiktaktoe)
+  - Dart
+  - Ski fahren mit Bewegungssensor
+  - Schiffe versenken
