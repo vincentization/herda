@@ -85,3 +85,5 @@ Urlaubsbegleit-APP für private Gruppe an Leuten mit Notifcations. Hauptsächlic
   - Dart
   - Ski fahren mit Bewegungssensor
   - Schiffe versenken
+  - nicht über Hunde stolpern
+  - Kindergeräusche so gut es geht nachmachen
