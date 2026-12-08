@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:backend": "convex dev",
     "build": "tsc -b && vite build",
-    "build:ci": "convex deploy --cmd \"npm run build\"",
+    "build:ci": "node scripts/build-ci.mjs",
     "deploy": "wrangler deploy",
     "lint": "oxlint",
     "preview": "vite preview",
