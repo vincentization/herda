@@ -5,8 +5,9 @@ import { useMutation, useQuery } from 'convex/react'
 import { ConvexError } from 'convex/values'
 import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
-import { Avatar, Button, ButtonRow, Checkbox, ErrorText, Loading, Slip, Stack, TextField, type Color } from '../components/ui'
+import { Avatar, Button, ButtonRow, Checkbox, ErrorText, Field, Loading, Slip, Stack, TextField, type Color } from '../components/ui'
 import { useSession } from '../lib/session'
+import { passwordErrorText } from '../lib/authErrors'
 
 type Profile = NonNullable<FunctionReturnType<typeof api.profile.get>>
 
@@ -84,6 +85,7 @@ export default function ProfileEditPage() {
         {onboarding && <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 6, textWrap: 'pretty' }}>Erzähl der Herde kurz, wer du bist.</div>}
       </div>
       {profile === undefined || profile === null ? <Loading /> : <ProfileForm profile={profile} onboarding={onboarding} />}
+      {!onboarding && <PasswordSlip hasPassword={me.hasPassword} />}
     </>
   )
 }
@@ -174,6 +176,69 @@ function ProfileForm({ profile, onboarding }: { profile: Profile; onboarding: bo
               Abbrechen
             </Button>
           )}
+        </ButtonRow>
+      </Stack>
+    </form>
+  )
+}
+
+/** Set a first password (after magic-link sign-in) or change the existing one. */
+function PasswordSlip({ hasPassword }: { hasPassword: boolean }) {
+  const setPassword = useMutation(api.users.setPassword)
+  const changePassword = useMutation(api.auth.changePassword)
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+    setError('')
+    setDone(false)
+    try {
+      const result = hasPassword
+        ? await changePassword({ currentPassword: current, newPassword: next })
+        : await setPassword({ password: next })
+      if (result.success) {
+        setDone(true)
+        setCurrent('')
+        setNext('')
+      } else {
+        setError(passwordErrorText('userError' in result ? result.userError : { error: result.error }))
+      }
+    } catch {
+      setError('Speichern hat nicht geklappt.')
+    }
+    setSaving(false)
+  }
+
+  return (
+    <form onSubmit={(e) => void submit(e)}>
+      <Stack style={{ paddingBottom: 24 }}>
+        <Slip>
+          <div className="hd-slip__title">Passwort</div>
+          <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 6, textWrap: 'pretty' }}>
+            {hasPassword
+              ? 'Du kannst dich mit E-Mail und Passwort oder per E-Mail-Link anmelden.'
+              : 'Leg ein Passwort fest, dann kannst du dich auch ohne E-Mail-Link anmelden.'}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
+            {hasPassword && (
+              <Field label="Aktuelles Passwort">
+                <input className="hd-input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required style={{ width: '100%', boxSizing: 'border-box' }} />
+              </Field>
+            )}
+            <Field label={hasPassword ? 'Neues Passwort' : 'Passwort'}>
+              <input className="hd-input" type="password" autoComplete="new-password" placeholder="Mindestens 10 Zeichen" value={next} onChange={(e) => setNext(e.target.value)} required style={{ width: '100%', boxSizing: 'border-box' }} />
+            </Field>
+          </div>
+        </Slip>
+        <ErrorText>{error}</ErrorText>
+        {done && <div style={{ font: 'var(--type-body-s)', color: 'var(--sage-ink)' }}>Passwort gespeichert.</div>}
+        <ButtonRow>
+          <Button type="submit" disabled={saving}>{hasPassword ? 'Passwort ändern' : 'Passwort festlegen'}</Button>
         </ButtonRow>
       </Stack>
     </form>

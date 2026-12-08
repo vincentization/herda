@@ -8,7 +8,7 @@ import { vColor } from "./schema";
 
 const vMethod = v.union(
   v.object({ name: v.literal("emailMagicLink"), profile: v.object({}) }),
-  v.object({ name: v.literal("usernamePassword"), profile: v.object({}) }),
+  v.object({ name: v.literal("emailPassword"), profile: v.object({}) }),
 );
 
 /** Called by Convex Auth when a new account (email or username) signs in for the first time. */
@@ -26,9 +26,54 @@ export const createUser = internalMutation({
 export const onSignIn = internalMutation({
   args: { method: vMethod, userId: v.id("users") },
   returns: v.null(),
-  handler: async (ctx, { userId }) => {
+  handler: async (ctx, { method, userId }) => {
+    // A password sign-in (or password recovery) proves the account has a password.
+    if (method.name === "emailPassword") await ctx.db.patch("users", userId, { hasPassword: true });
     await syncUser(ctx, userId);
     return null;
+  },
+});
+
+const PASSWORD_MIN_LENGTH = 10;
+
+/**
+ * Set a first password for the signed-in user (e.g. after signing in by magic
+ * link), so they can sign in with email + password afterwards. Refused once a
+ * password exists: changing it goes through auth.changePassword, which checks
+ * the current one.
+ */
+export const setPassword = mutation({
+  args: { password: v.string() },
+  returns: v.union(
+    v.object({ success: v.literal(true) }),
+    v.object({
+      success: v.literal(false),
+      error: v.union(
+        v.literal("ALREADY_SET"),
+        v.literal("NO_EMAIL"),
+        v.literal("PASSWORD_TOO_SHORT"),
+        v.literal("PASSWORD_TOO_LONG"),
+        v.literal("PASSWORD_HAS_SURROUNDING_WHITESPACE"),
+        v.literal("PASSWORD_TOO_COMMON"),
+      ),
+    }),
+  ),
+  handler: async (ctx, { password }) => {
+    const userId = await requireUserId(ctx);
+    const user = await ctx.db.get("users", userId);
+    if (!user) throw new Error("User not found");
+    if (user.hasPassword) return { success: false as const, error: "ALREADY_SET" as const };
+    // Password sign-in looks the account up by verified email, so one is required.
+    const email = await ctx.runQuery(components.authEmail.verifiedEmails.getPrimaryEmail, { userId });
+    if (!email) return { success: false as const, error: "NO_EMAIL" as const };
+    const result = await ctx.runMutation(components.authPassword.public._internal_dangerous_setPassword, {
+      userId,
+      password,
+      minimumLength: PASSWORD_MIN_LENGTH,
+    });
+    if (!result.success) return { success: false as const, error: result.userError.error };
+    await ctx.db.patch("users", userId, { hasPassword: true });
+    return { success: true as const };
   },
 });
 
@@ -89,6 +134,7 @@ export const me = query({
       color: vColor,
       activeTripId: v.union(v.id("trips"), v.null()),
       needsOnboarding: v.boolean(),
+      hasPassword: v.boolean(),
     }),
   ),
   handler: async (ctx) => {
@@ -104,6 +150,7 @@ export const me = query({
       color: user.color ?? colorFor(user._id),
       activeTripId: user.activeTripId ?? null,
       needsOnboarding: !user.name,
+      hasPassword: user.hasPassword ?? false,
     };
   },
 });

@@ -1,16 +1,12 @@
-// LOGIN (design: "Herda App v4 DE" → LOGIN). Magic link or username + password.
+// LOGIN (design: "Herda App v4 DE" → LOGIN). Magic link or email + password (same account).
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useConvexAuth } from 'convex/react'
 import { useSendEmailMagicLink, type SendResult } from '@convex-dev/auth/methods/email-magic-link/react'
-import {
-  useSignInWithUsernamePassword,
-  useSignUpWithUsernamePassword,
-  type SignInWithUsernamePasswordResult,
-  type SignUpWithUsernamePasswordResult,
-} from '@convex-dev/auth/methods/username-password/react'
+import { useSignInWithEmailPassword, useStartPasswordRecovery } from '@convex-dev/auth/methods/email-password/react'
 import { api } from '../../convex/_generated/api'
 import { Button, ErrorText, Loading } from '../components/ui'
+import { passwordErrorText } from '../lib/authErrors'
 
 /** sessionStorage key for the page to open after sign-in (read by MagicLinkPage). */
 const NEXT_KEY = 'herda.next'
@@ -32,50 +28,14 @@ function sendErrorText(userError: Extract<SendResult, { success: false }>['userE
   }
 }
 
-type PasswordError =
-  | Extract<SignInWithUsernamePasswordResult, { status: 'error' }>['userError']
-  | Extract<SignUpWithUsernamePasswordResult, { status: 'error' }>['userError']
-
-function passwordErrorText(userError: PasswordError): string {
-  switch (userError.error) {
-    case 'INVALID_CREDENTIALS':
-    case 'USER_NOT_FOUND':
-      return 'Benutzername oder Passwort stimmt nicht.'
-    case 'RATE_LIMITED':
-      return `Zu viele Versuche. Versuch es in ${Math.max(1, Math.ceil(userError.retryAfterMs / 60_000))} Min nochmal.`
-    case 'PASSWORD_TOO_SHORT':
-      return `Das Passwort braucht mindestens ${userError.minimumLength} Zeichen.`
-    case 'PASSWORD_TOO_LONG':
-      return `Das Passwort darf höchstens ${userError.maximumLength} Zeichen haben.`
-    case 'PASSWORD_HAS_SURROUNDING_WHITESPACE':
-      return 'Das Passwort darf nicht mit einem Leerzeichen beginnen oder enden.'
-    case 'PASSWORD_TOO_COMMON':
-      return 'Dieses Passwort ist zu verbreitet. Nimm ein anderes.'
-    case 'USERNAME_TOO_SHORT':
-      return 'Bitte gib einen Benutzernamen ein.'
-    case 'USERNAME_TOO_LONG':
-      return `Der Benutzername darf höchstens ${userError.maximumLength} Zeichen haben.`
-    case 'USERNAME_HAS_SURROUNDING_WHITESPACE':
-      return 'Der Benutzername darf nicht mit einem Leerzeichen beginnen oder enden.'
-    case 'USERNAME_HAS_INVALID_CHARACTERS':
-      return 'Der Benutzername enthält ungültige Zeichen.'
-    case 'USERNAME_TAKEN':
-      return 'Diesen Benutzernamen gibt es schon.'
-    case 'OTHER_ERROR':
-      return 'Das hat nicht geklappt. Versuch es nochmal.'
-    default:
-      return userError satisfies never
-  }
-}
-
-type Mode = 'link' | 'password' | 'signup'
+type Mode = 'link' | 'password'
 
 function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
   const options: Array<[Mode, string]> = [
     ['link', 'E-Mail-Link'],
     ['password', 'Passwort'],
   ]
-  const active = mode === 'signup' ? 'password' : mode
+  const active = mode
   return (
     <div role="tablist" style={{ display: 'flex', gap: 6, marginTop: 12 }}>
       {options.map(([m, label]) => (
@@ -99,36 +59,59 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
   )
 }
 
-function PasswordForm({ signup, onToggle }: { signup: boolean; onToggle: () => void }) {
-  const { signIn, pending: signingIn } = useSignInWithUsernamePassword(api.auth)
-  const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(api.auth)
-  const [username, setUsername] = useState('')
+function PasswordForm({ email, setEmail }: { email: string; setEmail: (v: string) => void }) {
+  const { signIn, pending: signingIn } = useSignInWithEmailPassword(api.auth)
+  const { startPasswordRecovery, pending: sending } = useStartPasswordRecovery(api.auth)
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const pending = signingIn || signingUp
+  const [recoverySentTo, setRecoverySentTo] = useState<string | null>(null)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     setError(null)
-    const credentials = { username: username.trim(), password }
-    const result = signup ? await signUp(credentials) : await signIn(credentials)
+    const result = await signIn({ email: email.trim(), password })
     if (result.status === 'error') setError(passwordErrorText(result.userError))
     // On success the auth provider flips isAuthenticated and LoginPage redirects.
+  }
+
+  async function forgot() {
+    setError(null)
+    if (!email.trim()) {
+      setError('Gib zuerst deine E-Mail-Adresse ein.')
+      return
+    }
+    const result = await startPasswordRecovery({ email: email.trim() })
+    if (result.success) setRecoverySentTo(result.sentTo)
+    else setError(passwordErrorText(result.userError))
+  }
+
+  if (recoverySentTo) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
+        <div style={{ font: 'var(--type-body)', textWrap: 'pretty' }}>
+          Falls es zu <strong>{recoverySentTo}</strong> ein Konto gibt, haben wir dir einen Link zum Zurücksetzen geschickt. Er gilt 10 Minuten.
+        </div>
+        <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)' }}>Öffne ihn in diesem Browser.</div>
+        <div>
+          <Button variant="ghost" size="sm" onClick={() => setRecoverySentTo(null)}>Zurück</Button>
+        </div>
+      </div>
+    )
   }
 
   return (
     <form onSubmit={(e) => void submit(e)} style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
       <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ font: '600 12px var(--font-ui)', color: 'var(--ink-2)' }}>Benutzername</span>
+        <span style={{ font: '600 12px var(--font-ui)', color: 'var(--ink-2)' }}>E-Mail</span>
         <input
-          id="username"
-          name="username"
+          id="email"
+          name="email"
+          type="email"
           className="hd-input"
           autoComplete="username"
-          autoCapitalize="none"
-          placeholder="nina"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          placeholder="nina@beispiel.ch"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           required
           style={{ width: '100%', boxSizing: 'border-box' }}
         />
@@ -140,22 +123,21 @@ function PasswordForm({ signup, onToggle }: { signup: boolean; onToggle: () => v
           name="password"
           type="password"
           className="hd-input"
-          autoComplete={signup ? 'new-password' : 'current-password'}
-          placeholder={signup ? 'Mindestens 10 Zeichen' : undefined}
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
           style={{ width: '100%', boxSizing: 'border-box' }}
         />
       </label>
-      <Button type="submit" variant="primary" disabled={pending} style={{ width: '100%', justifyContent: 'center', marginTop: 4 }}>
-        {pending ? 'Einen Moment …' : signup ? 'Konto erstellen' : 'Anmelden'}
+      <Button type="submit" variant="primary" disabled={signingIn} style={{ width: '100%', justifyContent: 'center', marginTop: 4 }}>
+        {signingIn ? 'Einen Moment …' : 'Anmelden'}
       </Button>
       <ErrorText>{error}</ErrorText>
-      <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)', textAlign: 'center' }}>
-        {signup ? 'Schon ein Konto?' : 'Noch kein Passwort-Konto?'}{' '}
-        <Button variant="ghost" size="sm" onClick={onToggle}>
-          {signup ? 'Anmelden' : 'Konto erstellen'}
+      <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)', textAlign: 'center', textWrap: 'pretty' }}>
+        Noch kein Passwort? Melde dich per E-Mail-Link an und leg es im Profil fest.{' '}
+        <Button variant="ghost" size="sm" disabled={sending} onClick={() => void forgot()}>
+          Passwort vergessen?
         </Button>
       </div>
     </form>
@@ -213,10 +195,10 @@ export default function LoginPage() {
         </div>
         <div className="hd-slip hd-slip--l">
           <span className="hd-tape" />
-          <div className="hd-eyebrow">{mode === 'signup' ? 'Konto erstellen' : 'Willkommen zurück'}</div>
+          <div className="hd-eyebrow">Willkommen zurück</div>
           <ModeSwitch mode={mode} onChange={setMode} />
-          {mode !== 'link' ? (
-            <PasswordForm signup={mode === 'signup'} onToggle={() => setMode(mode === 'signup' ? 'password' : 'signup')} />
+          {mode === 'password' ? (
+            <PasswordForm email={email} setEmail={setEmail} />
           ) : sentTo ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
               <div style={{ font: 'var(--type-body)', textWrap: 'pretty' }}>
@@ -257,19 +239,20 @@ export default function LoginPage() {
             <Button type="submit">Beitreten</Button>
           </div>
         </form>
-        {mode !== 'signup' && <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4, font: 'var(--type-body-s)', color: 'var(--ink-2)' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4, font: 'var(--type-body-s)', color: 'var(--ink-2)' }}>
           Neu bei herda?
           <Button
             variant="ghost"
             size="sm"
             onClick={() => {
               setSentTo(null)
-              setMode('signup')
+              setMode('link')
+              setTimeout(() => emailRef.current?.focus(), 0)
             }}
           >
             Konto erstellen
           </Button>
-        </div>}
+        </div>
       </div>
     </div>
   )
