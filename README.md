@@ -88,3 +88,18 @@ Urlaubsbegleit-APP für private Gruppe an Leuten mit Notifcations. Hauptsächlic
   - nicht über Hunde stolpern
   - Kindergeräusche so gut es geht nachmachen
   - beide machen Fotos und erraten aus vorgegeben Antworten was der andere für eine Aufgabe hatte
+
+## Development
+
+Stack: Vite + React PWA · Convex (database, auth, crons) · Cloudflare R2 (photos) · Cloudflare Workers (hosting, auto-deploy from GitHub)
+
+```bash
+npm install
+npx convex dev   # first run: log in and create/link the Convex project; keep running
+npm run dev      # second terminal
+```
+
+### Deployment (Cloudflare Workers Builds)
+- Build command: `npm run build:ci` (deploys Convex functions, then builds the frontend against production)
+- Deploy command: `npx wrangler deploy`
+- Build variable: `CONVEX_DEPLOY_KEY` (Convex dashboard → Settings → Deploy keys → Production)
