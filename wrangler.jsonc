@@ -4,6 +4,9 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "herda",
   "compatibility_date": "2026-11-01",
+  // workers.dev stays on so every preview build gets its own Preview URL.
+  "workers_dev": true,
+  "preview_urls": true,
   "routes": [{ "pattern": "herda.vincents.space", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
