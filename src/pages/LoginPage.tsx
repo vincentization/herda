@@ -1,10 +1,12 @@
-// LOGIN (design: "Herda App v4 DE" → LOGIN). Magic-link only: no password field.
+// LOGIN (design: "Herda App v4 DE" → LOGIN). Magic link or email + password (same account).
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useConvexAuth } from 'convex/react'
 import { useSendEmailMagicLink, type SendResult } from '@convex-dev/auth/methods/email-magic-link/react'
+import { useSignInWithEmailPassword, useStartPasswordRecovery } from '@convex-dev/auth/methods/email-password/react'
 import { api } from '../../convex/_generated/api'
 import { Button, ErrorText, Loading } from '../components/ui'
+import { passwordErrorText } from '../lib/authErrors'
 
 /** sessionStorage key for the page to open after sign-in (read by MagicLinkPage). */
 const NEXT_KEY = 'herda.next'
@@ -26,6 +28,124 @@ function sendErrorText(userError: Extract<SendResult, { success: false }>['userE
   }
 }
 
+type Mode = 'link' | 'password'
+/** Sign in to an existing account, or create a new one (magic link only). */
+type Intent = 'signin' | 'signup'
+
+function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
+  const options: Array<[Mode, string]> = [
+    ['link', 'E-Mail-Link'],
+    ['password', 'Passwort'],
+  ]
+  const active = mode
+  return (
+    <div role="tablist" style={{ display: 'flex', gap: 6, marginTop: 12 }}>
+      {options.map(([m, label]) => (
+        <button
+          key={m}
+          type="button"
+          role="tab"
+          aria-selected={active === m}
+          className="hd-chip"
+          onClick={() => onChange(m)}
+          style={{
+            cursor: 'pointer',
+            background: active === m ? 'var(--ink)' : 'transparent',
+            color: active === m ? 'var(--paper-raised)' : 'var(--ink)',
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function PasswordForm({ email, setEmail }: { email: string; setEmail: (v: string) => void }) {
+  const { signIn, pending: signingIn } = useSignInWithEmailPassword(api.auth)
+  const { startPasswordRecovery, pending: sending } = useStartPasswordRecovery(api.auth)
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [recoverySentTo, setRecoverySentTo] = useState<string | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    const result = await signIn({ email: email.trim(), password })
+    if (result.status === 'error') setError(passwordErrorText(result.userError))
+    // On success the auth provider flips isAuthenticated and LoginPage redirects.
+  }
+
+  async function forgot() {
+    setError(null)
+    if (!email.trim()) {
+      setError('Gib zuerst deine E-Mail-Adresse ein.')
+      return
+    }
+    const result = await startPasswordRecovery({ email: email.trim() })
+    if (result.success) setRecoverySentTo(result.sentTo)
+    else setError(passwordErrorText(result.userError))
+  }
+
+  if (recoverySentTo) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
+        <div style={{ font: 'var(--type-body)', textWrap: 'pretty' }}>
+          Falls es zu <strong>{recoverySentTo}</strong> ein Konto gibt, haben wir dir einen Link zum Zurücksetzen geschickt. Er gilt 10 Minuten.
+        </div>
+        <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)' }}>Öffne ihn in diesem Browser.</div>
+        <div>
+          <Button variant="ghost" size="sm" onClick={() => setRecoverySentTo(null)}>Zurück</Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={(e) => void submit(e)} style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span style={{ font: '600 12px var(--font-ui)', color: 'var(--ink-2)' }}>E-Mail</span>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          className="hd-input"
+          autoComplete="username"
+          placeholder="nina@beispiel.ch"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          style={{ width: '100%', boxSizing: 'border-box' }}
+        />
+      </label>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span style={{ font: '600 12px var(--font-ui)', color: 'var(--ink-2)' }}>Passwort</span>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          className="hd-input"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          style={{ width: '100%', boxSizing: 'border-box' }}
+        />
+      </label>
+      <Button type="submit" variant="primary" disabled={signingIn} style={{ width: '100%', justifyContent: 'center', marginTop: 4 }}>
+        {signingIn ? 'Einen Moment …' : 'Anmelden'}
+      </Button>
+      <ErrorText>{error}</ErrorText>
+      <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)', textAlign: 'center', textWrap: 'pretty' }}>
+        Noch kein Passwort? Melde dich per E-Mail-Link an und leg es im Profil fest.{' '}
+        <Button variant="ghost" size="sm" disabled={sending} onClick={() => void forgot()}>
+          Passwort vergessen?
+        </Button>
+      </div>
+    </form>
+  )
+}
+
 export default function LoginPage() {
   const { isLoading, isAuthenticated } = useConvexAuth()
   const [params] = useSearchParams()
@@ -37,6 +157,8 @@ export default function LoginPage() {
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [code, setCode] = useState('')
+  const [mode, setMode] = useState<Mode>('link')
+  const [intent, setIntent] = useState<Intent>(params.get('neu') !== null ? 'signup' : 'signin')
 
   useEffect(() => {
     if (next) sessionStorage.setItem(NEXT_KEY, next)
@@ -76,11 +198,22 @@ export default function LoginPage() {
         </div>
         <div className="hd-slip hd-slip--l">
           <span className="hd-tape" />
-          <div className="hd-eyebrow">Willkommen zurück</div>
-          {sentTo ? (
+          <div className="hd-eyebrow">{intent === 'signup' ? 'Konto erstellen' : 'Willkommen zurück'}</div>
+          {intent === 'signup' ? (
+            !sentTo && (
+              <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 10, textWrap: 'pretty' }}>
+                Gib deine E-Mail-Adresse ein. Mit dem Link bestätigst du sie und legst danach dein Profil an. Ein Passwort kannst du später im Profil festlegen.
+              </div>
+            )
+          ) : (
+            <ModeSwitch mode={mode} onChange={setMode} />
+          )}
+          {intent === 'signin' && mode === 'password' ? (
+            <PasswordForm email={email} setEmail={setEmail} />
+          ) : sentTo ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
               <div style={{ font: 'var(--type-body)', textWrap: 'pretty' }}>
-                Wir haben dir einen Link an <strong>{sentTo}</strong> geschickt. Er gilt 10 Minuten.
+                {intent === 'signup' ? 'Fast geschafft! ' : ''}Wir haben dir einen Link an <strong>{sentTo}</strong> geschickt. Er gilt 10 Minuten.
               </div>
               <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)' }}>Öffne ihn in diesem Browser.</div>
               <div>
@@ -103,7 +236,7 @@ export default function LoginPage() {
                 />
               </label>
               <Button type="submit" variant="primary" disabled={pending} style={{ width: '100%', justifyContent: 'center', marginTop: 4 }}>
-                {pending ? 'Sende …' : 'Link per E-Mail'}
+                {pending ? 'Sende …' : intent === 'signup' ? 'Bestätigungslink senden' : 'Link per E-Mail'}
               </Button>
               <ErrorText>{error}</ErrorText>
             </form>
@@ -118,16 +251,19 @@ export default function LoginPage() {
           </div>
         </form>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4, font: 'var(--type-body-s)', color: 'var(--ink-2)' }}>
-          Neu bei herda?
+          {intent === 'signup' ? 'Schon ein Konto?' : 'Neu bei herda?'}
           <Button
             variant="ghost"
             size="sm"
             onClick={() => {
               setSentTo(null)
+              setError(null)
+              setMode('link')
+              setIntent(intent === 'signup' ? 'signin' : 'signup')
               setTimeout(() => emailRef.current?.focus(), 0)
             }}
           >
-            Konto erstellen
+            {intent === 'signup' ? 'Anmelden' : 'Konto erstellen'}
           </Button>
         </div>
       </div>

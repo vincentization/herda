@@ -4,6 +4,10 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Fester Port, damit herda nicht mit anderen Vite-Projekten auf 5173 kollidiert.
+  // Muss zu SITE_URL in convex/lib/env.ts passen (Magic-Link-URLs).
+  server: { port: 5180, strictPort: true },
+  preview: { port: 5181, strictPort: true },
   plugins: [
     react(),
     VitePWA({

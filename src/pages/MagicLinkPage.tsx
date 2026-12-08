@@ -22,7 +22,7 @@ function signInErrorText(userError: Extract<SignInState, { status: 'error' }>['u
   }
 }
 
-function Frame({ eyebrow, alert, children }: { eyebrow: string; alert?: boolean; children: ReactNode }) {
+export function Frame({ eyebrow, alert, children }: { eyebrow: string; alert?: boolean; children: ReactNode }) {
   return (
     <div className="app">
       <div style={{ padding: '36px 20px 0', display: 'flex', flexDirection: 'column', gap: 22 }}>

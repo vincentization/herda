@@ -102,3 +102,8 @@
 .hd-nav--floating{position:absolute;left:16px;right:16px;bottom:22px;justify-content:space-around}
 
 .hd-placeholder{border-radius:var(--radius-m);background:repeating-linear-gradient(45deg,var(--stripe-a) 0 6px,var(--stripe-b) 6px 12px);display:grid;place-items:center;font:11px "Courier New",monospace;color:var(--ink-3)}
+
+.hd-range{-webkit-appearance:none;appearance:none;width:100%;height:8px;margin:10px 0 4px;background:var(--surface-track);border:var(--border);border-radius:var(--radius-pill);outline:none}
+.hd-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:var(--action-primary);border:var(--border);box-shadow:var(--shadow-xs);cursor:pointer}
+.hd-range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--action-primary);border:var(--border);box-shadow:var(--shadow-xs);cursor:pointer}
+.hd-range:focus-visible::-webkit-slider-thumb{outline:2px solid var(--terracotta);outline-offset:3px}

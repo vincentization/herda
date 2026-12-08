@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell'
 // Start (Agent A)
 import LoginPage from './pages/LoginPage'
 import MagicLinkPage from './pages/MagicLinkPage'
+import PasswordResetPage from './pages/PasswordResetPage'
 import JoinPage from './pages/JoinPage'
 // Reise
 import HomePage from './pages/HomePage'
@@ -26,6 +27,7 @@ export default function App() {
     <Routes>
       <Route path="/anmelden" element={<LoginPage />} />
       <Route path="/anmelden/link" element={<MagicLinkPage />} />
+      <Route path="/anmelden/passwort" element={<PasswordResetPage />} />
       <Route path="/j/:code" element={<JoinPage />} />
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />

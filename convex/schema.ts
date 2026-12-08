@@ -55,6 +55,7 @@ export default defineSchema({
     emergencyContact: v.optional(v.string()), // "Tim · +41 78 203 11 54"
     snores: v.optional(v.boolean()),
     activeTripId: v.optional(v.id("trips")),
+    hasPassword: v.optional(v.boolean()), // set once the account has a password
   }).index("by_email", ["email"]),
 
   trips: defineTable({
