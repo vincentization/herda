@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/herda-design-system-3270e4fb-5c2c-41dc-9b89-e1feaba3a9a4/tokens/fonts.css">
+<link rel="stylesheet" href="_ds/herda-design-system-3270e4fb-5c2c-41dc-9b89-e1feaba3a9a4/tokens/colors.css">
+<link rel="stylesheet" href="_ds/herda-design-system-3270e4fb-5c2c-41dc-9b89-e1feaba3a9a4/tokens/typography.css">
+<link rel="stylesheet" href="_ds/herda-design-system-3270e4fb-5c2c-41dc-9b89-e1feaba3a9a4/tokens/spacing.css">
+<link rel="stylesheet" href="_ds/herda-design-system-3270e4fb-5c2c-41dc-9b89-e1feaba3a9a4/components/components.css">
+<link rel="stylesheet" href="_ds/herda-design-system-3270e4fb-5c2c-41dc-9b89-e1feaba3a9a4/styles.css">
+<script src="_ds/herda-design-system-3270e4fb-5c2c-41dc-9b89-e1feaba3a9a4/_ds_bundle.js"></script>
+<style>body{margin:0;background:#e9e3d6;font-family:var(--font-ui);color:var(--ink)}a{color:var(--terracotta-ink)}a:hover{color:var(--terracotta-deep)}button{font-family:inherit}</style>
+</helmet>
+<div lang="de" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:40px;padding:32px 20px;box-sizing:border-box">
+
+<sc-if value="{{ showIndex }}" hint-placeholder-val="{{ true }}">
+<aside style="width:220px;display:flex;flex-direction:column;gap:18px;padding-top:12px">
+  <div><span class="hd-wordmark">herda</span><div style="font:var(--type-meta);color:var(--ink-2);margin-top:6px">Prototyp · tippe dich durchs Handy oder spring direkt zu einem Screen.</div></div>
+  <sc-for list="{{ index }}" as="g" hint-placeholder-count="4">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div class="hd-eyebrow" style="margin-bottom:4px">{{ g.title }}</div>
+      <sc-for list="{{ g.items }}" as="it">
+        <button onClick="{{ it.go }}" style="text-align:left;border:0;border-radius:var(--radius-pill);padding:6px 10px;font:500 13px/1.2 var(--font-ui);color:var(--ink);cursor:pointer;background:{{ it.bg }}">{{ it.label }}</button>
+      </sc-for>
+    </div>
+  </sc-for>
+</aside>
+</sc-if>
+
+<div style="width:375px;height:812px;border-radius:44px;overflow:hidden;box-shadow:var(--shadow-device),0 0 0 8px var(--ink);background:var(--paper);position:relative;flex:none;margin:8px">
+  <div style="height:44px;display:flex;align-items:center;padding:0 28px;font:600 14px var(--font-ui)">9:41</div>
+  <div data-phone-scroll="1" style="height:768px;overflow-y:auto;scrollbar-width:none;padding-bottom:110px;box-sizing:border-box">
+
+<!-- ============ LOGIN ============ -->
+<sc-if value="{{ s.login }}" hint-placeholder-val="{{ true }}">
+  <div style="padding:36px 20px 0;display:flex;flex-direction:column;gap:22px">
+    <div style="padding:0 4px">
+      <span class="hd-wordmark" style="font-size:52px;line-height:1">herda</span>
+      <div style="font:var(--type-body);color:var(--ink-2);margin-top:12px;max-width:260px;text-wrap:pretty">Gruppenreisen planen, ohne 80 Nachrichten im Chat.</div>
+    </div>
+    <div class="hd-slip hd-slip--l">
+      <span class="hd-tape"></span>
+      <div class="hd-eyebrow">Willkommen zurück</div>
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:14px">
+        <label style="display:flex;flex-direction:column;gap:6px"><span style="font:600 12px var(--font-ui);color:var(--ink-2)">E-Mail</span><input class="hd-input" type="email" placeholder="nina@beispiel.ch" style="width:100%;box-sizing:border-box"></label>
+        <label style="display:flex;flex-direction:column;gap:6px"><span style="font:600 12px var(--font-ui);color:var(--ink-2)">Passwort</span><input class="hd-input" type="password" placeholder="••••••••" style="width:100%;box-sizing:border-box"></label>
+        <button onClick="{{ login }}" class="hd-btn hd-btn--primary" style="width:100%;justify-content:center;margin-top:4px">Anmelden</button>
+        <div style="display:flex;justify-content:space-between;gap:10px">
+          <button class="hd-btn hd-btn--ghost hd-btn--sm">Passwort vergessen?</button>
+          <button onClick="{{ login }}" class="hd-btn hd-btn--ghost hd-btn--sm">Link per E-Mail</button>
+        </div>
+      </div>
+    </div>
+    <div class="hd-slip hd-slip--callout" style="box-shadow:none;padding:14px">
+      <div class="hd-eyebrow" style="color:var(--terracotta-deep)">Eingeladen worden?</div>
+      <div style="font:var(--type-body-s);margin-top:6px">Gib den Code aus deiner Einladung ein.</div>
+      <div style="display:flex;gap:8px;margin-top:10px"><input class="hd-input" placeholder="z. B. lenzi-26" style="flex:1;min-width:0"><button onClick="{{ login }}" class="hd-btn">Beitreten</button></div>
+    </div>
+    <div style="display:flex;justify-content:center;align-items:center;gap:4px;font:var(--type-body-s);color:var(--ink-2)">Neu bei herda?<button class="hd-btn hd-btn--ghost hd-btn--sm">Konto erstellen</button></div>
+  </div>
+</sc-if>
+
+<!-- ============ REISE · ÜBERSICHT ============ -->
+<sc-if value="{{ s.home }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:6px 20px 0;display:flex;justify-content:space-between;align-items:center">
+    <span class="hd-wordmark">herda</span>
+    <button onClick="{{ go.profile }}" class="hd-avatar hd-avatar--l hd-avatar--lake" style="border:0;cursor:pointer">NW</button>
+  </div>
+  <div style="padding:14px 20px 0;display:flex;gap:14px;align-items:flex-start;justify-content:space-between">
+    <div style="min-width:0">
+      <div class="hd-eyebrow">{{ homeEyebrow }}</div>
+      <button onClick="{{ openSwitcher }}" style="all:unset;cursor:pointer;display:block;font:var(--type-display-l);margin-top:6px;text-wrap:pretty">{{ trip.name }} <span style="font:400 18px var(--font-ui);color:var(--ink-3)">▾</span></button>
+      <div style="font:var(--type-body-s);color:var(--ink-2);margin-top:8px">{{ trip.line }}</div>
+    </div>
+    <div class="hd-stamp"><div class="hd-stamp__face"><span class="hd-stamp__num">{{ stampNum }}</span><span class="hd-stamp__label">{{ stampLabel }}</span></div></div>
+  </div>
+
+  <sc-if value="{{ trip.isPast }}" hint-placeholder-val="{{ false }}">
+    <div class="hd-slip hd-slip--callout" style="margin:18px 16px 0;box-shadow:none;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <div style="font:var(--type-body-s)">Frühere Reise. Listen sind nur lesbar.</div>
+      <button onClick="{{ activateNext }}" class="hd-btn hd-btn--sm" style="white-space:nowrap;flex:none">Zur {{ nextShort }}</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ during }}" hint-placeholder-val="{{ false }}">
+    <div class="hd-slip" style="margin:18px 16px 0">
+      <span class="hd-tape hd-tape--lake"></span>
+      <div class="hd-slip__head"><span class="hd-slip__title">Heute · Mo 21.</span><span class="hd-slip__meta">-4° · Neuschnee</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;font:var(--type-body-s)">
+        <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--ink-3)">Frühstück</span><span>Brot, Müesli, Eier</span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--ink-3)">Mittag</span><span>Suppe in der Alphütte</span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--ink-3)">Abendessen</span><span>Chili sin carne</span></div>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1.5px dashed var(--paper-sunk);font:600 13px var(--font-ui);color:var(--terracotta-ink)">Du kochst heute mit Finn. Start um 17:30.</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ trip.notPast }}" hint-placeholder-val="{{ true }}"><div class="hd-slip hd-slip--callout" style="margin:18px 16px 0;box-shadow:none;padding:12px 14px">
+    <div class="hd-eyebrow" style="color:var(--terracotta-deep)">Braucht dich · 3</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+      <button onClick="{{ go.stay }}" class="hd-chip hd-chip--accent" style="cursor:pointer">Bett wählen</button>
+      <button onClick="{{ go.groceries }}" class="hd-chip" style="cursor:pointer">2 Einkäufe übernehmen</button>
+      <button onClick="{{ go.packing }}" class="hd-chip" style="cursor:pointer">Erste-Hilfe-Set?</button>
+    </div>
+  </div></sc-if>
+
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <button onClick="{{ go.rides }}" class="hd-slip" style="text-align:left;cursor:pointer;font:inherit">
+      <span class="hd-tape"></span>
+      <div class="hd-slip__head"><span class="hd-slip__title">Wer fährt</span><span class="hd-slip__meta hd-slip__meta--alert">Kai &amp; Lou brauchen einen Platz</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;font:500 13px var(--font-ui)">
+        <sc-for list="{{ cars }}" as="car" hint-placeholder-count="3">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>{{ car.name }}</span>
+            <span class="hd-seats"><sc-for list="{{ car.seats }}" as="st"><span class="hd-seat" style="background:{{ st.bg }}"></span></sc-for></span></div>
+        </sc-for>
+      </div>
+    </button>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <button onClick="{{ go.groceries }}" class="hd-slip" style="padding:14px;text-align:left;cursor:pointer;font:inherit">
+        <div style="font:var(--type-display-xs)">Einkauf</div>
+        <div style="font:400 30px/1.1 var(--font-display);margin-top:8px">{{ gro.done }}<span style="font-size:16px;color:var(--ink-3)">/{{ gro.total }}</span></div>
+        <div class="hd-progress" style="margin-top:8px"><span style="width:{{ gro.pct }}"></span></div>
+      </button>
+      <button onClick="{{ go.packing }}" class="hd-slip" style="padding:14px;text-align:left;cursor:pointer;font:inherit">
+        <div style="font:var(--type-display-xs)">Packliste</div>
+        <div style="font:400 30px/1.1 var(--font-display);margin-top:8px">{{ pack.done }}<span style="font-size:16px;color:var(--ink-3)">/{{ pack.total }}</span></div>
+        <div class="hd-progress" style="margin-top:8px"><span style="width:{{ pack.pct }}"></span></div>
+      </button>
+    </div>
+
+    <button onClick="{{ go.roster }}" class="hd-slip" style="text-align:left;cursor:pointer;font:inherit">
+      <div class="hd-slip__head"><span class="hd-slip__title">Küchendienst</span><span class="hd-slip__meta">Du kochst Mo · Abwasch Do</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+        <sc-for list="{{ mealPreview }}" as="m" hint-placeholder-count="3">
+          <div style="display:flex;align-items:center;gap:10px;font:var(--type-body-s)">
+            <span style="width:52px;flex:none;font:600 12px var(--font-ui);color:var(--ink-3)">{{ m.short }}</span>
+            <span style="flex:1;min-width:0">{{ m.dinner }}</span>
+            <span class="hd-avatar-stack"><sc-for list="{{ m.cooks }}" as="p"><span class="hd-avatar hd-avatar--s hd-avatar--{{ p.c }}">{{ p.i }}</span></sc-for></span>
+          </div>
+        </sc-for>
+      </div>
+    </button>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <button onClick="{{ go.crew }}" class="hd-slip" style="padding:14px;text-align:left;cursor:pointer;font:inherit">
+        <div style="font:var(--type-display-xs)">Herde</div>
+        <div style="font:var(--type-caption);color:var(--ink-2);margin-top:8px">14 dabei · 2 vielleicht</div>
+        <span class="hd-avatar-stack" style="margin-top:8px;display:flex"><sc-for list="{{ crewPreview4 }}" as="p"><span class="hd-avatar hd-avatar--s hd-avatar--{{ p.c }}">{{ p.i }}</span></sc-for></span>
+      </button>
+      <button onClick="{{ go.stay }}" class="hd-slip" style="padding:14px;text-align:left;cursor:pointer;font:inherit">
+        <div style="font:var(--type-display-xs)">Unterkunft</div>
+        <div style="font:var(--type-caption);color:var(--ink-2);margin-top:8px">Chalet Bergsonne</div>
+        <div style="font:600 13px/1.4 var(--font-ui);margin-top:2px">6 Zimmer · ab 16:00</div>
+      </button>
+    </div>
+
+    <button onClick="{{ go.photos }}" class="hd-slip" style="text-align:left;cursor:pointer;font:inherit">
+      <div class="hd-slip__head"><span class="hd-slip__title">Fotos</span><span class="hd-slip__meta">{{ photoCount }} geteilt</span></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px">
+        <div class="hd-placeholder" style="aspect-ratio:1"></div><div class="hd-placeholder" style="aspect-ratio:1"></div><div class="hd-placeholder" style="aspect-ratio:1"></div><div class="hd-placeholder" style="aspect-ratio:1">+3</div>
+      </div>
+    </button>
+  </div>
+</sc-if>
+
+<!-- ============ MODUL-KOPF ============ -->
+<sc-if value="{{ s.module }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ showBack }}"><div style="padding:6px 16px 0;display:flex;align-items:center;gap:10px;min-height:38px">
+    <button onClick="{{ back }}" class="hd-btn hd-btn--ghost hd-btn--sm">{{ backLabel }}</button>
+    <span class="hd-eyebrow" style="margin-left:auto">{{ moduleEyebrow }}</span>
+  </div></sc-if>
+  <sc-if value="{{ hasSubTabs }}"><div data-trip-chips="1" style="padding:6px 16px 4px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none">
+    <sc-for list="{{ subTabs }}" as="t"><button onClick="{{ t.go }}" class="hd-chip {{ t.cls }}" style="cursor:pointer;padding:8px 12px;flex:none">{{ t.label }}</button></sc-for>
+  </div></sc-if>
+  <div style="padding:10px 20px 0">
+    <div style="font:var(--type-display-l)">{{ moduleTitle }}</div>
+    <div style="font:var(--type-body-s);color:var(--ink-2);margin-top:6px;text-wrap:pretty">{{ moduleSub }}</div>
+  </div>
+</sc-if>
+
+<!-- ============ FAHRTEN ============ -->
+<sc-if value="{{ s.rides }}" hint-placeholder-val="{{ false }}">
+  <div class="hd-slip hd-slip--callout" style="margin:18px 16px 0;box-shadow:none;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+    <div><div class="hd-eyebrow" style="color:var(--terracotta-deep)">Brauchen einen Platz · 2</div><div style="font:500 14px var(--font-ui);margin-top:6px">Kai &amp; Lou</div></div>
+    <span class="hd-avatar-stack"><span class="hd-avatar hd-avatar--plum">KL</span><span class="hd-avatar hd-avatar--khaki">LD</span></span>
+  </div>
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <sc-for list="{{ cars }}" as="car" hint-placeholder-count="3">
+      <div class="hd-slip">
+        <div class="hd-slip__head"><span class="hd-slip__title">{{ car.name }}</span><span class="hd-slip__meta {{ car.metaCls }}">{{ car.free }}</span></div>
+        <div style="font:var(--type-meta);color:var(--ink-2);margin-top:4px">{{ car.from }}</div>
+        <div class="hd-seats" style="margin-top:12px;gap:6px"><sc-for list="{{ car.seats }}" as="st"><span class="hd-seat hd-seat--l" style="background:{{ st.bg }};color:{{ st.fg }}">{{ st.i }}</span></sc-for></div>
+      </div>
+    </sc-for>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="hd-btn hd-btn--primary">Fahrt anbieten</button><button class="hd-btn">Ich nehme den Zug</button></div>
+  </div>
+</sc-if>
+
+<!-- ============ EINKAUF ============ -->
+<sc-if value="{{ s.groceries }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:14px 20px 0;display:flex;align-items:center;gap:12px">
+    <div class="hd-progress" style="flex:1"><span style="width:{{ gro.pct }}"></span></div>
+    <span style="font:600 13px var(--font-ui)">{{ gro.done }}/{{ gro.total }}</span>
+  </div>
+  <div style="padding:14px 16px 0;display:flex;gap:8px">
+    <input class="hd-input" placeholder="Artikel hinzufügen…" style="flex:1;min-width:0">
+    <button class="hd-btn hd-btn--primary">Hinzufügen</button>
+  </div>
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <sc-for list="{{ groceryGroups }}" as="g" hint-placeholder-count="3">
+      <div class="hd-slip">
+        <div class="hd-slip__head"><span class="hd-slip__title">{{ g.name }}</span><span class="hd-slip__meta">{{ g.meta }}</span></div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+          <sc-for list="{{ g.items }}" as="it">
+            <label class="hd-check"><input type="checkbox" checked="{{ it.done }}" onChange="{{ it.toggle }}"><span>{{ it.name }}</span><span class="hd-check__who" style="color:{{ it.whoColor }}">{{ it.who }}</span></label>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</sc-if>
+
+<!-- ============ DIENSTE (Essen + Küchendienst) ============ -->
+<sc-if value="{{ s.roster }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none">
+    <sc-for list="{{ days }}" as="d" hint-placeholder-count="8">
+      <button onClick="{{ d.pick }}" class="hd-chip {{ d.cls }}" style="cursor:pointer;flex:none;padding:8px 12px">{{ d.short }}</button>
+    </sc-for>
+  </div>
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <div class="hd-slip">
+      <div class="hd-eyebrow">Frühstück · 08:30</div>
+      <div style="font:var(--type-body);margin-top:6px">{{ meal.breakfast }}</div>
+    </div>
+    <div class="hd-slip">
+      <div class="hd-eyebrow">Mittag</div>
+      <div style="font:var(--type-body);margin-top:6px">{{ meal.lunch }}</div>
+    </div>
+    <div class="hd-slip hd-slip--l">
+      <span class="hd-tape hd-tape--terracotta"></span>
+      <div class="hd-eyebrow">Abendessen · 19:00</div>
+      <div style="font:var(--type-display-m);margin-top:6px">{{ meal.dinner }}</div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button onClick="{{ meal.openRecipe }}" class="hd-btn hd-btn--sm">Rezept ansehen →</button>
+        <span class="hd-chip hd-chip--quiet">{{ meal.diet }}</span>
+      </div>
+    </div>
+    <div class="hd-slip">
+      <div class="hd-slip__head"><span class="hd-slip__title">Wer macht was</span><span class="hd-slip__meta">{{ meal.short }}</span></div>
+      <div style="display:flex;flex-direction:column;gap:4px;margin-top:10px">
+        <sc-for list="{{ duties }}" as="d" hint-placeholder-count="3">
+          <div style="display:flex;align-items:center;gap:10px;padding:8px;margin:0 -8px;border-radius:10px;background:{{ d.bg }}">
+            <span style="width:72px;flex:none;font:600 12px var(--font-ui);color:var(--ink-3)">{{ d.label }}</span>
+            <span class="hd-avatar-stack"><sc-for list="{{ d.people }}" as="p"><span class="hd-avatar hd-avatar--s hd-avatar--{{ p.c }}">{{ p.i }}</span></sc-for></span>
+            <span style="font:var(--type-body-s)">{{ d.names }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div class="hd-slip hd-slip--callout" style="box-shadow:none;padding:12px 14px">
+      <div class="hd-eyebrow" style="color:var(--terracotta-deep)">Deine Küchendienste diese Woche</div>
+      <div style="font:500 14px var(--font-ui);margin-top:6px">{{ myShifts }}</div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="hd-btn">Tausch anfragen</button><button class="hd-btn hd-btn--ghost">Neu verteilen</button></div>
+  </div>
+</sc-if>
+
+<!-- ============ UNTERKUNFT ============ -->
+<sc-if value="{{ s.stay }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <div class="hd-slip" style="padding:10px">
+      <div class="hd-placeholder" style="height:150px">Foto vom Chalet</div>
+      <div style="padding:10px 4px 2px;font:var(--type-body-s);color:var(--ink-2)">Voa Principala 41, 7078 Lenzerheide</div>
+      <div style="padding:0 4px 4px"><button class="hd-btn hd-btn--sm" style="margin-top:8px">In Karten öffnen →</button></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div class="hd-slip" style="padding:14px"><div class="hd-eyebrow">Check-in</div><div style="font:var(--type-display-s);margin-top:6px">Sa 16:00</div></div>
+      <div class="hd-slip" style="padding:14px"><div class="hd-eyebrow">Check-out</div><div style="font:var(--type-display-s);margin-top:6px">Sa 10:00</div></div>
+    </div>
+    <div class="hd-slip">
+      <div style="display:flex;flex-direction:column;gap:10px;font:var(--type-body-s)">
+        <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--ink-3)">WLAN</span><span style="font-weight:500">Bergsonne-Guest</span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--ink-3)">Passwort</span><span style="font-weight:500">raclette2026</span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--ink-3)">Schlüsselbox</span><span style="font-weight:500">4417 · links neben der Tür</span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--ink-3)">Gastgeber</span><span style="font-weight:500">Urs · +41 79 412 88 03</span></div>
+      </div>
+    </div>
+    <div class="hd-slip">
+      <span class="hd-tape hd-tape--sage"></span>
+      <div class="hd-slip__head"><span class="hd-slip__title">Zimmer</span><span class="hd-slip__meta hd-slip__meta--alert">Du hast noch keins gewählt</span></div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+        <sc-for list="{{ rooms }}" as="r" hint-placeholder-count="5">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <div><div style="font:500 14px var(--font-ui)">{{ r.name }}</div><div style="font:var(--type-caption);color:var(--ink-3)">{{ r.beds }}</div></div>
+            <div style="display:flex;align-items:center;gap:6px"><span class="hd-seats" style="gap:4px"><sc-for list="{{ r.seats }}" as="st"><span class="hd-seat hd-seat--l" style="background:{{ st.bg }};color:{{ st.fg }}">{{ st.i }}</span></sc-for></span></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div class="hd-slip">
+      <div class="hd-slip__title">Hausregeln</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;font:var(--type-body-s);color:var(--ink-2)">
+        <span>Skischuhe bleiben im Skiraum.</span><span>Der Whirlpool schliesst um 23:00.</span><span>Glas kommt in die grüne Tonne bei der Garage.</span>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<!-- ============ PACKLISTE ============ -->
+<sc-if value="{{ s.packing }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <div class="hd-slip">
+      <div class="hd-slip__head"><span class="hd-slip__title">Deine Tasche</span><span class="hd-slip__meta">{{ pack.mine }}</span></div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+        <sc-for list="{{ packMine }}" as="it" hint-placeholder-count="6">
+          <label class="hd-check"><input type="checkbox" checked="{{ it.done }}" onChange="{{ it.toggle }}"><span>{{ it.name }}</span></label>
+        </sc-for>
+      </div>
+    </div>
+    <div class="hd-slip">
+      <span class="hd-tape"></span>
+      <div class="hd-slip__head"><span class="hd-slip__title">Bringt jemand mit</span><span class="hd-slip__meta hd-slip__meta--alert">{{ pack.open }}</span></div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+        <sc-for list="{{ packGroup }}" as="it" hint-placeholder-count="5">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font:var(--type-body-s)">
+            <span>{{ it.name }}</span>
+            <sc-if value="{{ it.claimed }}"><span style="font:500 13px var(--font-ui);color:var(--ink-2)">{{ it.who }}</span></sc-if>
+            <sc-if value="{{ it.open }}"><button onClick="{{ it.claim }}" class="hd-btn hd-btn--sm">Bring ich mit</button></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div class="hd-slip hd-slip--callout" style="box-shadow:none;font:var(--type-body-s)">Laut Prognose -6° und Pulverschnee. Pack die warmen Handschuhe ein.</div>
+  </div>
+</sc-if>
+
+<!-- ============ FOTOS ============ -->
+<sc-if value="{{ s.photos }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0;display:flex;gap:10px;flex-wrap:wrap"><button class="hd-btn hd-btn--primary">Fotos hinzufügen</button><button onClick="{{ go.sharepic }}" class="hd-btn">WhatsApp Status erstellen →</button></div>
+  <div style="padding:16px 16px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+    <sc-for list="{{ photos }}" as="ph" hint-placeholder-count="9">
+      <div class="hd-placeholder" style="aspect-ratio:1;align-items:end;justify-items:start;padding:6px;box-sizing:border-box"><span class="hd-avatar hd-avatar--s hd-avatar--{{ ph.c }}" style="width:22px;height:22px;font-size:8px">{{ ph.i }}</span></div>
+    </sc-for>
+  </div>
+</sc-if>
+
+<!-- ============ CREW ============ -->
+<sc-if value="{{ s.crew }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <div class="hd-slip" style="padding:6px 14px">
+      <sc-for list="{{ crew }}" as="p" hint-placeholder-count="10">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1.5px solid var(--paper-sunk)">
+          <span class="hd-avatar hd-avatar--l hd-avatar--{{ p.c }}">{{ p.i }}</span>
+          <div style="flex:1;min-width:0"><div style="font:500 14px var(--font-ui)">{{ p.n }}</div><div style="font:var(--type-caption);color:var(--ink-3)">{{ p.detail }}</div></div>
+          <sc-if value="{{ p.tag }}"><span class="hd-chip hd-chip--quiet">{{ p.tag }}</span></sc-if>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="hd-btn hd-btn--primary">Jemanden einladen</button><button class="hd-btn">Link kopieren</button></div>
+  </div>
+</sc-if>
+
+<!-- ============ RÜCKBLICK ============ -->
+<sc-if value="{{ s.pastTrip }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <div class="hd-slip" style="padding:10px"><div class="hd-placeholder" style="height:170px">Gruppenfoto</div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+      <sc-for list="{{ pt.stats }}" as="st" hint-placeholder-count="3">
+        <div class="hd-slip" style="padding:12px;text-align:center"><div style="font:400 26px/1.1 var(--font-display)">{{ st.v }}</div><div style="font:var(--type-caption);color:var(--ink-2);margin-top:2px">{{ st.l }}</div></div>
+      </sc-for>
+    </div>
+    <div class="hd-slip">
+      <div class="hd-slip__head"><span class="hd-slip__title">Album</span><span class="hd-slip__meta">{{ pt.photos }} Fotos</span></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px">
+        <div class="hd-placeholder" style="aspect-ratio:1"></div><div class="hd-placeholder" style="aspect-ratio:1"></div><div class="hd-placeholder" style="aspect-ratio:1"></div><div class="hd-placeholder" style="aspect-ratio:1"></div>
+      </div>
+    </div>
+    <div class="hd-slip">
+      <div class="hd-slip__title">Publikumsliebling</div>
+      <div style="font:var(--type-body-s);color:var(--ink-2);margin-top:6px">{{ pt.fav }}</div>
+    </div>
+    <sc-if value="{{ pt.isActive }}" hint-placeholder-val="{{ false }}"><div class="hd-slip hd-slip--callout" style="box-shadow:none;padding:12px 14px;font:var(--type-body-s)">Das ist gerade deine aktive Reise.</div></sc-if>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><sc-if value="{{ pt.notActive }}"><button onClick="{{ pt.activate }}" class="hd-btn hd-btn--primary">Als aktive Reise wählen</button></sc-if><button class="hd-btn">Nochmal planen</button><button onClick="{{ go.sharepic }}" class="hd-btn hd-btn--ghost">WhatsApp Status erstellen</button></div>
+  </div>
+</sc-if>
+
+<!-- ============ REZEPTE ============ -->
+<sc-if value="{{ s.recipes }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:6px 16px 0;display:flex;justify-content:space-between;align-items:center"><button onClick="{{ back }}" class="hd-btn hd-btn--ghost hd-btn--sm">{{ backLabel }}</button><button class="hd-btn hd-btn--sm">Rezept hinzufügen</button></div>
+  <div style="padding:14px 20px 0"><div style="font:var(--type-display-l)">Rezepte</div><div style="font:var(--type-body-s);color:var(--ink-2);margin-top:6px">Alles, was die Herde je gekocht hat, für viele Leute gerechnet.</div></div>
+  <div style="padding:14px 16px 0"><input class="hd-input" placeholder="Rezepte suchen…" style="width:100%;box-sizing:border-box"></div>
+  <div style="padding:12px 16px 0;display:flex;gap:6px;flex-wrap:wrap">
+    <sc-for list="{{ recipeFilters }}" as="f" hint-placeholder-count="4"><button onClick="{{ f.pick }}" class="hd-chip {{ f.cls }}" style="cursor:pointer">{{ f.label }}</button></sc-for>
+  </div>
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <sc-for list="{{ recipeList }}" as="r" hint-placeholder-count="5">
+      <button onClick="{{ r.open }}" class="hd-slip" style="text-align:left;cursor:pointer;font:inherit;display:flex;gap:12px;align-items:center;padding:10px">
+        <div class="hd-placeholder" style="width:64px;height:64px;flex:none"></div>
+        <div style="flex:1;min-width:0"><div style="font:var(--type-display-xs)">{{ r.name }}</div><div style="font:var(--type-caption);color:var(--ink-2);margin-top:4px">{{ r.time }} · für {{ r.serves }} · {{ r.diet }}</div><div style="font:var(--type-caption);color:var(--ink-3);margin-top:2px">Von {{ r.by }}</div></div>
+      </button>
+    </sc-for>
+  </div>
+</sc-if>
+
+<!-- ============ REZEPT ============ -->
+<sc-if value="{{ s.recipe }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <div class="hd-slip" style="padding:10px"><div class="hd-placeholder" style="height:150px">Foto vom Gericht</div></div>
+    <div class="hd-slip">
+      <div class="hd-slip__head"><span class="hd-slip__title">Zutaten</span>
+        <span style="display:flex;align-items:center;gap:6px"><button onClick="{{ servesDown }}" class="hd-btn hd-btn--sm" style="padding:4px 10px">–</button><span style="font:600 13px var(--font-ui);min-width:62px;text-align:center">für {{ serves }}</span><button onClick="{{ servesUp }}" class="hd-btn hd-btn--sm" style="padding:4px 10px">+</button></span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+        <sc-for list="{{ rec.ingredients }}" as="ing" hint-placeholder-count="5">
+          <div style="display:flex;justify-content:space-between;gap:12px;font:var(--type-body-s)"><span>{{ ing.n }}</span><span style="color:var(--ink-2);font-weight:500">{{ ing.q }}</span></div>
+        </sc-for>
+      </div>
+    </div>
+    <div class="hd-slip">
+      <div class="hd-slip__title">Zubereitung</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+        <sc-for list="{{ rec.steps }}" as="st"><div style="display:flex;gap:10px;font:var(--type-body-s)"><span style="font:400 16px/1.3 var(--font-display);color:var(--terracotta-ink);width:16px;flex:none">{{ st.n }}</span><span>{{ st.t }}</span></div></sc-for>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="hd-btn hd-btn--primary">In den Essensplan</button><button class="hd-btn">Auf die Einkaufsliste</button></div>
+  </div>
+</sc-if>
+
+<!-- ============ EXTRAS ============ -->
+<sc-if value="{{ s.extras }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:6px 20px 0"><span class="hd-wordmark">herda</span></div>
+  <div style="padding:14px 20px 0"><div style="font:var(--type-display-l)">Extras</div><div style="font:var(--type-body-s);color:var(--ink-2);margin-top:6px">Alles, was länger hält als eine Reise.</div></div>
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <button onClick="{{ go.sharepic }}" class="hd-slip hd-slip--l" style="text-align:left;cursor:pointer;font:inherit">
+      <span class="hd-tape hd-tape--lake"></span>
+      <div class="hd-slip__title">WhatsApp Status</div>
+      <div style="font:var(--type-meta);color:var(--ink-2);margin-top:6px">Mach aus einer Reise einen Post: Foto, Daten, die Herde.</div>
+      <div style="font:600 13px var(--font-ui);color:var(--terracotta-ink);margin-top:10px">Jetzt erstellen →</div>
+    </button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <button onClick="{{ go.recipes }}" class="hd-slip" style="padding:14px;text-align:left;cursor:pointer;font:inherit">
+        <div style="font:var(--type-display-xs)">Rezepte</div>
+        <div style="font:400 30px/1.1 var(--font-display);margin-top:8px">{{ recipeCount }}</div>
+        <div style="font:var(--type-caption);color:var(--ink-2)">Herden-Rezepte</div>
+      </button>
+      <button onClick="{{ go.games }}" class="hd-slip" style="padding:14px;text-align:left;cursor:pointer;font:inherit">
+        <div style="font:var(--type-display-xs)">Spiele</div>
+        <div style="font:400 30px/1.1 var(--font-display);margin-top:8px">{{ gameCount }}</div>
+        <div style="font:var(--type-caption);color:var(--ink-2)">für Chalet-Abende</div>
+      </button>
+    </div>
+    <button onClick="{{ go.admin }}" class="hd-slip" style="text-align:left;cursor:pointer;font:inherit;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div><div class="hd-slip__title">Admin</div><div style="font:var(--type-meta);color:var(--ink-2);margin-top:4px">Module, Einladungen, Orga-Team</div></div>
+      <span class="hd-chip hd-chip--tint">Orga</span>
+    </button>
+  </div>
+</sc-if>
+
+<!-- ============ SPIELE ============ -->
+<sc-if value="{{ s.games }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <sc-for list="{{ games }}" as="g" hint-placeholder-count="4">
+      <div class="hd-slip" style="display:flex;align-items:center;gap:12px">
+        <div style="flex:1;min-width:0"><div class="hd-slip__title">{{ g.name }}</div><div style="font:var(--type-caption);color:var(--ink-2);margin-top:4px">{{ g.desc }}</div><div style="font:600 12px var(--font-ui);color:var(--ink-3);margin-top:6px">{{ g.meta }}</div></div>
+        <button class="hd-btn hd-btn--sm">Spielen</button>
+      </div>
+    </sc-for>
+  </div>
+</sc-if>
+
+<!-- ============ SHAREPIC ============ -->
+<sc-if value="{{ s.sharepic }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0;display:flex;gap:6px">
+    <sc-for list="{{ picTemplates }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" class="hd-chip {{ t.cls }}" style="cursor:pointer">{{ t.label }}</button></sc-for>
+  </div>
+  <div style="padding:16px 24px 0">
+    <div class="hd-slip hd-slip--l" style="padding:14px;aspect-ratio:4/5;box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
+      <sc-if value="{{ pic.stamp }}" hint-placeholder-val="{{ true }}">
+        <div class="hd-placeholder" style="flex:1">Reisefoto</div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px">
+          <div><div class="hd-eyebrow">Dez 2026 · wir 14</div><div style="font:var(--type-display-m);margin-top:4px">Skiwoche in Lenzerheide</div></div>
+          <div class="hd-stamp" style="width:62px;height:72px;box-shadow:var(--shadow-xs)"><div class="hd-stamp__face"><span class="hd-stamp__num" style="font-size:26px">8</span><span class="hd-stamp__label" style="font-size:8px">Tage</span></div></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ pic.grid }}" hint-placeholder-val="{{ false }}">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1"><div class="hd-placeholder"></div><div class="hd-placeholder"></div><div class="hd-placeholder"></div><div class="hd-placeholder"></div></div>
+        <div style="text-align:center"><div style="font:var(--type-display-m)">Lenzerheide, wir kommen wieder</div><div style="font:var(--type-caption);color:var(--ink-2);margin-top:4px">19.–26. Dez · gemacht mit herda</div></div>
+      </sc-if>
+      <sc-if value="{{ pic.stats }}" hint-placeholder-val="{{ false }}">
+        <div class="hd-eyebrow">Skiwoche in Lenzerheide</div>
+        <div style="display:flex;flex-direction:column;gap:14px;flex:1;justify-content:center">
+          <div><div style="font:400 44px/1 var(--font-display);color:var(--terracotta-ink)">14</div><div style="font:var(--type-meta);color:var(--ink-2)">Freunde in einem Chalet</div></div>
+          <div><div style="font:400 44px/1 var(--font-display)">3,2 kg</div><div style="font:var(--type-meta);color:var(--ink-2)">Raclettekäse</div></div>
+          <div><div style="font:400 44px/1 var(--font-display)">212</div><div style="font:var(--type-meta);color:var(--ink-2)">geteilte Fotos</div></div>
+        </div>
+        <span class="hd-wordmark" style="font-size:18px">herda</span>
+      </sc-if>
+    </div>
+  </div>
+  <div style="padding:18px 16px 0;display:flex;gap:10px;justify-content:center"><button class="hd-btn">Foto tauschen</button><button class="hd-btn hd-btn--primary">Teilen →</button></div>
+</sc-if>
+
+<!-- ============ PROFIL-KOPF ============ -->
+<sc-if value="{{ s.profileTab }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:6px 20px 0;display:flex;justify-content:space-between;align-items:center"><span class="hd-wordmark">herda</span><button class="hd-btn hd-btn--ghost hd-btn--sm">Bearbeiten</button></div>
+  <div style="padding:14px 20px 0;display:flex;align-items:center;gap:14px">
+    <span class="hd-avatar hd-avatar--lake" style="width:64px;height:64px;font-size:18px;border:1.5px solid var(--ink)">NW</span>
+    <div><div style="font:var(--type-display-l)">Nina Weber</div><div style="font:var(--type-body-s);color:var(--ink-2);margin-top:4px">Zürich · 9 Reisen mit der Herde</div></div>
+  </div>
+  <div style="padding:16px 16px 0;display:flex;gap:6px">
+    <sc-for list="{{ profileTabs }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.go }}" class="hd-chip {{ t.cls }}" style="cursor:pointer;padding:8px 12px">{{ t.label }}</button></sc-for>
+  </div>
+</sc-if>
+
+<!-- ============ PROFIL · DETAILS ============ -->
+<sc-if value="{{ s.profile }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+      <div class="hd-slip" style="padding:12px;text-align:center"><div style="font:400 26px/1.1 var(--font-display)">9</div><div style="font:var(--type-caption);color:var(--ink-2)">Reisen</div></div>
+      <div class="hd-slip" style="padding:12px;text-align:center"><div style="font:400 26px/1.1 var(--font-display)">23</div><div style="font:var(--type-caption);color:var(--ink-2)">Mal gekocht</div></div>
+      <div class="hd-slip" style="padding:12px;text-align:center"><div style="font:400 26px/1.1 var(--font-display)">1,4k</div><div style="font:var(--type-caption);color:var(--ink-2)">km geteilt</div></div>
+    </div>
+    <div class="hd-slip">
+      <div class="hd-slip__title">Essen</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"><span class="hd-chip">Vegetarisch</span><span class="hd-chip hd-chip--tint">Keine Haselnüsse</span><span class="hd-chip hd-chip--quiet">Kocht gern</span></div>
+    </div>
+    <div class="hd-slip">
+      <div style="display:flex;flex-direction:column;gap:10px;font:var(--type-body-s)">
+        <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--ink-3)">Auto</span><span style="font-weight:500">Kein Auto · kann fahren</span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--ink-3)">Kann</span><span style="font-weight:500">Ski, Erste Hilfe</span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--ink-3)">Notfall</span><span style="font-weight:500">Tim · +41 78 203 11 54</span></div>
+      </div>
+    </div>
+    <button onClick="{{ logout }}" class="hd-btn hd-btn--ghost" style="align-self:flex-start">Abmelden</button>
+  </div>
+</sc-if>
+
+<!-- ============ PROFIL · ERFOLGE ============ -->
+<sc-if value="{{ s.achievements }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <div class="hd-slip">
+      <div class="hd-slip__head"><span class="hd-slip__title">Gesammelt</span><span class="hd-slip__meta">{{ earnedCount }} Marken</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;margin-top:14px;justify-items:center">
+        <sc-for list="{{ earned }}" as="a" hint-placeholder-count="6">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+            <div class="hd-stamp" style="width:66px;height:76px;box-shadow:var(--shadow-xs)"><div class="hd-stamp__face"><span class="hd-stamp__num" style="font-size:24px">{{ a.num }}</span><span class="hd-stamp__label" style="font-size:8px">{{ a.unit }}</span></div></div>
+            <div style="font:600 12px/1.25 var(--font-ui)">{{ a.name }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div class="hd-eyebrow" style="margin:4px 4px 0">Als Nächstes</div>
+    <sc-for list="{{ nextUp }}" as="a" hint-placeholder-count="3">
+      <div class="hd-slip" style="padding:14px">
+        <div class="hd-slip__head"><span style="font:var(--type-display-xs)">{{ a.name }}</span><span class="hd-slip__meta">{{ a.progress }}</span></div>
+        <div style="font:var(--type-caption);color:var(--ink-2);margin-top:4px">{{ a.desc }}</div>
+        <div class="hd-progress" style="margin-top:10px"><span style="width:{{ a.pct }}"></span></div>
+      </div>
+    </sc-for>
+  </div>
+</sc-if>
+
+<!-- ============ PROFIL · FRÜHERE REISEN ============ -->
+<sc-if value="{{ s.trips }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0">
+    <div class="hd-eyebrow" style="margin:0 4px 10px">{{ pastCount }} Reisen mit der Herde</div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <sc-for list="{{ past }}" as="t" hint-placeholder-count="4">
+        <button onClick="{{ t.open }}" class="hd-slip" style="text-align:left;cursor:pointer;font:inherit;display:flex;gap:12px;align-items:center;padding:10px">
+          <div class="hd-placeholder" style="width:64px;height:64px;flex:none"></div>
+          <div style="flex:1;min-width:0"><div style="font:var(--type-display-xs)">{{ t.name }}</div><div style="font:var(--type-caption);color:var(--ink-2);margin-top:4px">{{ t.when }} · {{ t.people }} waren dabei</div></div>
+          <sc-if value="{{ t.isActive }}"><span class="hd-chip hd-chip--accent">Aktiv</span></sc-if><span style="color:var(--ink-3);padding-right:6px">→</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+</sc-if>
+
+<!-- ============ ADMIN ============ -->
+<sc-if value="{{ s.admin }}" hint-placeholder-val="{{ false }}">
+  <div style="padding:16px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <div class="hd-slip">
+      <div class="hd-slip__head"><span class="hd-slip__title">Module</span><span class="hd-slip__meta">{{ modulesOn }} an</span></div>
+      <div style="font:var(--type-caption);color:var(--ink-2);margin-top:4px">Was die Herde bei dieser Reise sieht.</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+        <sc-for list="{{ modules }}" as="m" hint-placeholder-count="7">
+          <label class="hd-check"><input type="checkbox" checked="{{ m.on }}" onChange="{{ m.toggle }}"><span style="text-decoration:none;color:var(--ink)">{{ m.name }}</span></label>
+        </sc-for>
+      </div>
+    </div>
+    <div class="hd-slip">
+      <div class="hd-slip__head"><span class="hd-slip__title">Einladungen</span><span class="hd-slip__meta hd-slip__meta--alert">2 vielleicht</span></div>
+      <div style="display:flex;gap:8px;margin-top:12px"><input class="hd-input" value="herda.app/j/lenzi-26" readonly style="flex:1;min-width:0"><button class="hd-btn">Kopieren</button></div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+        <div style="display:flex;align-items:center;gap:10px"><span class="hd-avatar hd-avatar--s hd-avatar--mustard">PE</span><span style="flex:1;font:var(--type-body-s)">Paul</span><button class="hd-btn hd-btn--sm hd-btn--ghost">Erinnern</button></div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="hd-avatar hd-avatar--s hd-avatar--plum">EZ</span><span style="flex:1;font:var(--type-body-s)">Elif</span><button class="hd-btn hd-btn--sm hd-btn--ghost">Erinnern</button></div>
+      </div>
+    </div>
+    <div class="hd-slip">
+      <div class="hd-slip__title">Orga-Team</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+        <div style="display:flex;align-items:center;gap:10px"><span class="hd-avatar hd-avatar--s hd-avatar--lake">NW</span><span style="flex:1;font:var(--type-body-s)">Du</span><span class="hd-chip hd-chip--tint">Orga</span></div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="hd-avatar hd-avatar--s hd-avatar--terracotta">MK</span><span style="flex:1;font:var(--type-body-s)">Maya</span><span class="hd-chip hd-chip--tint">Orga</span></div>
+      </div>
+      <button class="hd-btn hd-btn--sm" style="margin-top:14px">Zum Orga-Team hinzufügen</button>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="hd-btn hd-btn--primary">Neue Reise starten</button><button class="hd-btn hd-btn--ghost">Reise archivieren</button></div>
+  </div>
+</sc-if>
+
+  </div>
+<sc-if value="{{ switcherOpen }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeSwitcher }}" style="position:absolute;inset:0;z-index:30;background:var(--paper-sunk)"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;z-index:31;max-height:640px;overflow-y:auto;scrollbar-width:none;background:var(--paper);border-top:1.5px solid var(--ink);border-radius:24px 24px 0 0;padding:18px 16px 34px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px">
+      <span style="font:var(--type-display-m)">Reise wechseln</span>
+      <button onClick="{{ closeSwitcher }}" class="hd-btn hd-btn--sm">Schliessen</button>
+    </div>
+    <div class="hd-eyebrow" style="margin:8px 4px 0">Demnächst</div>
+    <sc-for list="{{ tripsUpcoming }}" as="t" hint-placeholder-count="2">
+      <button onClick="{{ t.activate }}" class="hd-slip" style="text-align:left;cursor:pointer;font:inherit;display:flex;align-items:center;gap:12px;padding:12px 14px">
+        <div style="flex:1;min-width:0"><div class="hd-slip__title">{{ t.name }}</div><div style="font:var(--type-caption);color:var(--ink-2);margin-top:4px">{{ t.meta }}</div></div>
+        <span class="hd-chip {{ t.chipCls }}">{{ t.chip }}</span>
+      </button>
+    </sc-for>
+    <div class="hd-eyebrow" style="margin:8px 4px 0">Vergangen</div>
+    <div class="hd-slip" style="padding:4px 14px">
+      <sc-for list="{{ tripsPast }}" as="t" hint-placeholder-count="4">
+        <button onClick="{{ t.activate }}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1.5px solid var(--paper-sunk);width:100%;box-sizing:border-box">
+          <span style="flex:1;min-width:0;font:500 14px var(--font-ui)">{{ t.name }}</span>
+          <span style="font:var(--type-caption);color:var(--ink-3)">{{ t.when }}</span>
+          <sc-if value="{{ t.isActive }}"><span class="hd-chip hd-chip--accent">Aktiv</span></sc-if>
+        </button>
+      </sc-for>
+    </div>
+    <button class="hd-btn" style="align-self:flex-start;margin-top:6px">Neue Reise starten</button>
+  </div>
+</sc-if>
+<sc-if value="{{ navTabs }}" hint-placeholder-val="{{ false }}">
+  <nav class="hd-nav hd-nav--floating">
+    <sc-for list="{{ nav }}" as="t" hint-placeholder-count="3">
+      <button onClick="{{ t.go }}" class="hd-nav__item" aria-current="{{ t.cur }}" style="padding:9px 18px">{{ t.label }}</button>
+    </sc-for>
+  </nav>
+</sc-if>
+
+<!-- Variante: Modul-Leiste -->
+<sc-if value="{{ navModules }}" hint-placeholder-val="{{ false }}">
+  <nav class="hd-nav" data-nav-mods="1" style="position:absolute;left:12px;right:12px;bottom:22px;z-index:20;overflow-x:auto;scrollbar-width:none">
+    <sc-for list="{{ modNav }}" as="t"><button onClick="{{ t.go }}" class="hd-nav__item" aria-current="{{ t.cur }}" style="flex:none;padding:9px 12px;margin-left:{{ t.ml }};border-left:{{ t.bl }}">{{ t.label }}</button></sc-for>
+  </nav>
+</sc-if>
+
+<!-- Variante: Ein Knopf -->
+<sc-if value="{{ navSingle }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;left:0;right:0;bottom:22px;z-index:20;display:flex;justify-content:center">
+    <button onClick="{{ openMenuSheet }}" class="hd-btn" style="padding:12px 20px;gap:10px;box-shadow:var(--shadow-s)"><span class="hd-eyebrow">{{ whereGroup }}</span><span style="font:600 14px var(--font-ui)">{{ whereLabel }}</span><span style="color:var(--ink-3)">▾</span></button>
+  </div>
+</sc-if>
+<sc-if value="{{ sheetMenu }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeSheet }}" style="position:absolute;inset:0;z-index:30;background:var(--paper-sunk)"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;z-index:31;max-height:660px;overflow-y:auto;scrollbar-width:none;background:var(--paper);border-top:1.5px solid var(--ink);border-radius:24px 24px 0 0;padding:18px 16px 34px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px"><span style="font:var(--type-display-m)">Wohin?</span><button onClick="{{ closeSheet }}" class="hd-btn hd-btn--sm">Schliessen</button></div>
+    <button onClick="{{ openSwitcher }}" style="all:unset;cursor:pointer;margin:8px 4px 0;display:flex;gap:6px;align-items:baseline"><span class="hd-eyebrow">Reise · {{ trip.name }}</span><span style="color:var(--ink-3);font-size:12px">▾</span></button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <sc-for list="{{ menuTrip }}" as="it" hint-placeholder-count="8">
+        <button onClick="{{ it.go }}" class="hd-slip" style="text-align:left;cursor:pointer;font:inherit;padding:12px;background:{{ it.bg }}">
+          <div style="font:var(--type-display-xs)">{{ it.label }}</div>
+          <div style="font:var(--type-caption);color:{{ it.metaColor }};margin-top:4px">{{ it.meta }}</div>
+        </button>
+      </sc-for>
+    </div>
+    <div class="hd-eyebrow" style="margin:10px 4px 0">Extras</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      <sc-for list="{{ menuExtras }}" as="it"><button onClick="{{ it.go }}" class="hd-chip {{ it.cls }}" style="cursor:pointer;padding:8px 12px">{{ it.label }}</button></sc-for>
+    </div>
+    <div class="hd-eyebrow" style="margin:10px 4px 0">Profil</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      <sc-for list="{{ menuProfile }}" as="it"><button onClick="{{ it.go }}" class="hd-chip {{ it.cls }}" style="cursor:pointer;padding:8px 12px">{{ it.label }}</button></sc-for>
+    </div>
+  </div>
+</sc-if>
+
+<!-- Variante: Aktionsleiste -->
+<sc-if value="{{ navAction }}" hint-placeholder-val="{{ false }}">
+  <nav class="hd-nav hd-nav--floating" style="justify-content:space-between;padding:6px">
+    <button onClick="{{ go.home }}" class="hd-nav__item" aria-current="{{ actCur.trip }}" style="padding:11px 22px">Reise</button>
+    <button onClick="{{ openNewSheet }}" class="hd-btn hd-btn--primary" style="padding:11px 28px">Neu</button>
+    <button onClick="{{ openMoreSheet }}" class="hd-nav__item" aria-current="{{ actCur.more }}" style="padding:11px 22px">Mehr</button>
+  </nav>
+</sc-if>
+<sc-if value="{{ sheetNew }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeSheet }}" style="position:absolute;inset:0;z-index:30;background:var(--paper-sunk)"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;z-index:31;max-height:660px;overflow-y:auto;scrollbar-width:none;background:var(--paper);border-top:1.5px solid var(--ink);border-radius:24px 24px 0 0;padding:18px 16px 34px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px"><span style="font:var(--type-display-m)">Schnell erledigt</span><button onClick="{{ closeSheet }}" class="hd-btn hd-btn--sm">Schliessen</button></div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:6px">
+      <sc-for list="{{ quickActions }}" as="it" hint-placeholder-count="5">
+        <button onClick="{{ it.go }}" class="hd-slip" style="text-align:left;cursor:pointer;font:inherit;padding:12px 14px;display:flex;align-items:center;gap:12px">
+          <div style="flex:1;min-width:0"><div style="font:600 14px var(--font-ui)">{{ it.label }}</div><div style="font:var(--type-caption);color:var(--ink-2);margin-top:3px">{{ it.meta }}</div></div>
+          <span style="color:var(--terracotta-ink)">→</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+</sc-if>
+<sc-if value="{{ sheetMore }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeSheet }}" style="position:absolute;inset:0;z-index:30;background:var(--paper-sunk)"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;z-index:31;max-height:660px;overflow-y:auto;scrollbar-width:none;background:var(--paper);border-top:1.5px solid var(--ink);border-radius:24px 24px 0 0;padding:18px 16px 34px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px">
+      <span style="display:flex;align-items:center;gap:10px"><span class="hd-avatar hd-avatar--lake">NW</span><span style="font:var(--type-display-m)">Nina</span></span>
+      <button onClick="{{ closeSheet }}" class="hd-btn hd-btn--sm">Schliessen</button>
+    </div>
+    <div class="hd-eyebrow" style="margin:10px 4px 0">Profil</div>
+    <div class="hd-slip" style="padding:2px 14px">
+      <sc-for list="{{ menuProfile }}" as="it"><button onClick="{{ it.go }}" style="all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1.5px solid var(--paper-sunk);width:100%;box-sizing:border-box;font:500 14px var(--font-ui)">{{ it.label }}<span style="color:var(--ink-3)">→</span></button></sc-for>
+    </div>
+    <div class="hd-eyebrow" style="margin:10px 4px 0">Extras</div>
+    <div class="hd-slip" style="padding:2px 14px">
+      <sc-for list="{{ menuExtras }}" as="it"><button onClick="{{ it.go }}" style="all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1.5px solid var(--paper-sunk);width:100%;box-sizing:border-box;font:500 14px var(--font-ui)">{{ it.label }}<span style="color:var(--ink-3)">→</span></button></sc-for>
+    </div>
+    <button onClick="{{ logout }}" class="hd-btn hd-btn--ghost" style="align-self:flex-start;margin-top:4px">Abmelden</button>
+  </div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;phase&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;before&quot;,&quot;during&quot;],&quot;default&quot;:&quot;before&quot;,&quot;tsType&quot;:&quot;'before'|'during'&quot;},&quot;menu&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;tabs&quot;,&quot;modules&quot;,&quot;single&quot;,&quot;action&quot;],&quot;default&quot;:&quot;tabs&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;showIndex&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;startScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;login&quot;,&quot;home&quot;,&quot;extras&quot;,&quot;profile&quot;,&quot;achievements&quot;,&quot;trips&quot;],&quot;default&quot;:&quot;login&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+const PEOPLE = {
+  NW:['Nina','lake'], MK:['Maya','terracotta'], JB:['Jonas','sage'], RP:['Ravi','mustard'], KL:['Kai','plum'], LD:['Lou','khaki'],
+  SA:['Sofia','lake'], TH:['Tom','terracotta'], IM:['Ida','sage'], BF:['Ben','mustard'], CS:['Clara','plum'], FO:['Finn','khaki'], HR:['Hanna','lake'], ML:['Max','sage']
+};
+const P = id => ({ i: id, n: id === 'NW' ? 'Du' : PEOPLE[id][0], c: PEOPLE[id][1] });
+const INK_TEXT = { sage:1, mustard:1 };
+const seat = id => id ? { i: id, bg: `var(--${PEOPLE[id][1]})`, fg: INK_TEXT[PEOPLE[id][1]] ? 'var(--ink)' : 'var(--paper-raised)' } : { i: '', bg: 'var(--paper-raised)', fg: 'var(--ink)' };
+const num = n => String(n).replace('.', ',');
+
+const CARS = [
+  { name: 'Mayas Bus', from: 'Zürich HB · Sa 08:00', seats: ['MK','NW','SA','IM','TH',null,null] },
+  { name: 'Jonas\u2019 Volvo', from: 'Basel SBB · Sa 07:30', seats: ['JB','CS','FO','BF',null] },
+  { name: 'Ravis Golf', from: 'Bern · Sa 08:15', seats: ['RP','HR','ML',null] },
+];
+// [Tag, Abendessen, Kochen, Abwasch, Aufräumen, Ernährung, Mittag, Frühstück, Rezept-Index]
+const DAYS = [
+  ['Sa 19.','Raclette-Abend',['JB','IM'],['MK','KL'],['RP'],'Vegetarisch','Snacks für unterwegs','Brötchen & Konfitüre',0],
+  ['So 20.','Pasta al forno',['MK','BF'],['SA','FO'],['LD'],'Vegetarisch','Lunchpaket auf der Piste','Brot, Müesli, Eier',1],
+  ['Mo 21.','Chili sin carne',['NW','FO'],['TH','HR'],['CS'],'Vegan','Suppe in der Alphütte','Brot, Müesli, Eier',2],
+  ['Di 22.','Käsefondue',['RP','CS'],['JB','LD'],['IM'],'Vegetarisch','Lunchpaket auf der Piste','Pancakes',3],
+  ['Mi 23.','Rotes Linsencurry',['SA','ML'],['BF','KL'],['TH'],'Vegan','Ruhetag: langer Brunch','Langer Brunch',4],
+  ['Do 24.','Blechpizza',['TH','HR'],['NW','IM'],['MK'],'Auch vegetarisch','Lunchpaket auf der Piste','Brot, Müesli, Eier',1],
+  ['Fr 25.','Abschieds-Rösti',['KL','LD'],['RP','CS'],['FO'],'Vegetarisch','Suppe in der Alphütte','Brot, Müesli, Eier',0],
+  ['Sa 26.','Resteessen',['IM','JB'],['ML','SA'],['NW','HR','BF'],'Alles','Unterwegs','Reste-Brunch',5],
+];
+const RECIPES = [
+  { name:'Raclette für alle', time:'40 Min', serves:14, diet:'Vegetarisch', by:'Jonas · Moonlake 2026', tags:['Vegetarisch','Party'],
+    ing:[['Raclettekäse',0.22,'kg'],['Kleine Kartoffeln',0.3,'kg'],['Essiggurken',1,'Glas pro 7'],['Silberzwiebeln',1,'Glas pro 7'],['Pilze',0.08,'kg']],
+    steps:['Kartoffeln 20 Min in Salzwasser kochen.','Käse schneiden, während sie kochen.','Beide Öfen aufstellen, einer pro Tisch.','Alle schmelzen selbst. Niemand wartet.'] },
+  { name:'Pasta al forno', time:'1 Std', serves:14, diet:'Vegetarisch', by:'Maya · Gardasee 2025', tags:['Vegetarisch','Ofen'],
+    ing:[['Rigatoni',0.12,'kg'],['Passata',0.15,'l'],['Mozzarella',0.06,'kg'],['Parmesan',0.02,'kg'],['Basilikum',0.1,'Bund']],
+    steps:['Pasta 3 Min kürzer kochen als angegeben.','Mit Passata und der Hälfte vom Käse mischen.','Rest obendrauf, 25 Min bei 200° backen.'] },
+  { name:'Chili sin carne', time:'50 Min', serves:14, diet:'Vegan', by:'Du · Ardèche 2025', tags:['Vegan','Ein Topf'],
+    ing:[['Kidneybohnen',0.12,'kg'],['Gehackte Tomaten',0.2,'kg'],['Zwiebeln',0.5,'Stk'],['Paprika',0.5,'Stk'],['Reis',0.08,'kg']],
+    steps:['Zwiebeln und Paprika im grossen Topf anbraten.','Gewürze, Tomaten und Bohnen dazu, 30 Min köcheln.','Mit Reis und Limette servieren.'] },
+  { name:'Käsefondue', time:'30 Min', serves:14, diet:'Vegetarisch', by:'Ravi · Moonlake 2026', tags:['Vegetarisch','Party'],
+    ing:[['Fonduemischung',0.2,'kg'],['Weisswein',0.08,'l'],['Brot',0.15,'kg'],['Knoblauch',0.2,'Zehen']],
+    steps:['Caquelon mit Knoblauch ausreiben.','Käse mit Wein schmelzen, in Achten rühren.','Auf dem Rechaud lassen. Wer sein Brot verliert, spült ab.'] },
+  { name:'Rotes Linsencurry', time:'45 Min', serves:14, diet:'Vegan', by:'Sofia · Lissabon 2026', tags:['Vegan','Ein Topf'],
+    ing:[['Rote Linsen',0.08,'kg'],['Kokosmilch',0.1,'l'],['Spinat',0.05,'kg'],['Reis',0.08,'kg']],
+    steps:['Gewürze anrösten, Linsen und Kokosmilch dazugeben.','20 Min köcheln, Spinat unterrühren.','Mit Reis servieren.'] },
+  { name:'Overnight Oats', time:'10 Min', serves:14, diet:'Vegan', by:'Ida · Lissabon 2026', tags:['Vegan','Frühstück'],
+    ing:[['Haferflocken',0.06,'kg'],['Haferdrink',0.12,'l'],['Beeren',0.05,'kg']],
+    steps:['Am Vorabend Flocken und Haferdrink in Gläsern mischen.','Morgens Beeren drauf.'] },
+];
+const UPCOMING = [
+  { name:'Skiwoche in Lenzerheide', short:'Skiwoche', dates:'Sa 19. – Sa 26. Dez', when:'Dez 2026', people:14, num:'12', label:'Tage' },
+  { name:'Sommer am Lac d\u2019Annecy', short:'Annecy', dates:'Sa 10. – Sa 17. Jul', when:'Jul 2027', people:9, num:'214', label:'Tage', planning:true },
+];
+const PAST = [
+  { name:'Wochenende am Moonlake', short:'Moonlake', when:'Aug 2026', people:18, nights:3, meals:9, photos:248, fav:'Ravis Fondue, im August. Niemand hat sich beschwert.' },
+  { name:'Ostern in Lissabon', short:'Lissabon', when:'Apr 2026', people:12, nights:5, meals:11, photos:391, fav:'Sofias rotes Linsencurry auf der Dachterrasse.' },
+  { name:'Gardasee', short:'Gardasee', when:'Sep 2025', people:16, nights:6, meals:14, photos:520, fav:'Mayas Pasta al forno, gleich zweimal.' },
+  { name:'Camping in der Ardèche', short:'Ardèche', when:'Jul 2025', people:20, nights:7, meals:16, photos:612, fav:'Dein Chili sin carne, auf zwei Gaskochern.' },
+];
+const GAMES = [
+  { name:'Werwolf', desc:'Wer ist heimlich ein Werwolf? Die Handys verteilen die Rollen.', meta:'8–20 Leute · 30 Min' },
+  { name:'Wer würde am ehesten…', desc:'Stimmt über die Herde ab. Was im Chalet passiert, bleibt im Chalet.', meta:'Beliebig viele · 15 Min' },
+  { name:'Reise-Quiz', desc:'Fragen aus euren früheren Reisen und Fotos.', meta:'In Teams · 20 Min' },
+  { name:'Chalet-Bingo', desc:'Wer zuerst fünf typische Reisemomente entdeckt, gewinnt.', meta:'Läuft die ganze Woche' },
+];
+const MODULES = ['Wer fährt','Einkauf','Packliste','Küchendienst & Essen','Unterkunft','Fotos','Herde'];
+const EARNED = [['9','Reisen','Stammgast'],['23','Essen','Küchenprofi'],['1,4k','km','Kilometerfresser'],['5','mal','Früh gepackt'],['3','Tausche','Teamplayer'],['612','Fotos','Paparazzo']];
+const NEXT_UP = [['Weltenbummler','Reisen in 5 Ländern.',3,5],['Abwasch-Legende','30 Abwaschdienste.',21,30],['Organisationstalent','3 Reisen organisieren.',2,3]];
+
+class Component extends DCLogic {
+  state = {
+    screen: this.props.startScreen ?? 'login', from: null, sheet: null, active: 0, switcher: false, day: 0, recipe: 0, past: 0, serves: 14, rFilter: 'Alle', pic: 'Stempel',
+    gro: [
+      ['Frühstück', [['Brötchen ×40','MK',1],['Müesli ×4','SA',1],['Eier ×60','BF',1],['Konfitüre ×3','IM',0],['Haferdrink ×8',null,0]]],
+      ['Raclette-Abend', [['Raclettekäse 3 kg','JB',1],['Kartoffeln 4 kg','JB',1],['Essiggurken ×2','IM',1],['Pilze','IM',0]]],
+      ['Getränke', [['Wein ×12','TH',1],['Bier ×2 Kisten','RP',1],['Saft ×6','HR',0],['Tee & Kaffee','NW',1]]],
+      ['Haushalt', [['Spülmittel','CS',1],['Müllbeutel',null,0],['Küchenrolle','FO',0]]],
+    ],
+    packMine: [['Skipass',1],['Helm & Skibrille',1],['Warme Handschuhe',0],['Hausschuhe',1],['Badesachen (Whirlpool)',0],['Brettspiel',0],['Stirnlampe',1]],
+    packGroup: [['Raclette-Öfen ×2','Jonas'],['Bluetooth-Box','Tom'],['Fondue-Set','Ravi'],['Erste-Hilfe-Set',null],['Schlitten ×3','Maya']],
+    modules: MODULES.map(() => true),
+  };
+  componentDidMount() { this.syncChips(); }
+  activate(i) { this.setState({ active: i, switcher: false, screen: 'home', from: null }); }
+  syncChips() {
+    const run = () => {
+      const c = document.querySelector('[data-trip-chips]'), a = c && c.querySelector('.hd-chip--accent');
+      if (!c || !a) return;
+      const left = a.offsetLeft - c.offsetLeft, right = left + a.offsetWidth;
+      if (left < c.scrollLeft || right > c.scrollLeft + c.clientWidth - 16) c.scrollLeft = Math.max(0, left - 40);
+    };
+    const runNav = () => {
+      const c = document.querySelector('[data-nav-mods]'), a = c && c.querySelector('[aria-current="page"]');
+      if (!c || !a) return;
+      const left = a.offsetLeft - c.offsetLeft;
+      if (left < c.scrollLeft || left + a.offsetWidth > c.scrollLeft + c.clientWidth - 16) c.scrollLeft = Math.max(0, left - 40);
+    };
+    requestAnimationFrame(() => { run(); runNav(); }); setTimeout(() => { run(); runNav(); }, 60);
+  }
+  nav(screen) { this.setState(st => ({ screen, from: st.screen === screen ? st.from : st.screen, switcher: false, sheet: null })); }
+
+  renderVals() {
+    const S = this.state, screen = S.screen;
+    const navKey = screen + '|' + S.recipe + '|' + S.past;
+    if (this._navKey !== navKey) {
+      const first = this._navKey === undefined; this._navKey = navKey;
+      setTimeout(() => {
+        const p = document.querySelector('[data-phone-scroll]'); if (p && !first) p.scrollTop = 0;
+        this.syncChips();
+      }, 0);
+    }
+    const go = {}; ['login','home','rides','groceries','packing','roster','stay','photos','crew','extras','sharepic','recipes','recipe','games','admin','profile','achievements','trips','pastTrip'].forEach(k => go[k] = () => this.nav(k));
+    const TRIP_MODS = [['Übersicht','home'],['Wer fährt','rides'],['Einkauf','groceries'],['Packliste','packing'],['Küchendienst','roster'],['Unterkunft','stay'],['Fotos','photos'],['Herde','crew']];
+    const tripScreens = TRIP_MODS.map(m => m[1]);
+    const profileScreens = ['profile','achievements','trips'];
+    const tabOf = k => tripScreens.includes(k) ? 'Reise' : (profileScreens.includes(k) || k === 'pastTrip') ? 'Profil' : 'Extras';
+    const isTripModule = tripScreens.includes(screen) && screen !== 'home';
+    const moduleScreens = [...tripScreens.slice(1), 'pastTrip','recipe','sharepic','admin','games'];
+    const s = { module: moduleScreens.includes(screen), profileTab: profileScreens.includes(screen) }; Object.keys(go).forEach(k => s[k] = screen === k);
+    const menu = this.props.menu ?? 'tabs';
+    const subTabs = isTripModule && (menu === 'tabs' || menu === 'action') ? TRIP_MODS.map(([label, k]) => ({ label, cls: k === screen ? 'hd-chip--accent' : '', go: () => this.setState({ screen: k, from: null }) })) : [];
+    const showBack = s.module && !isTripModule;
+    const tabGo = { Reise:'home', Extras:'extras', Profil:'profile' };
+    const nav = Object.keys(tabGo).map(label => ({ label, go: () => this.setState({ screen: tabGo[label], from: null }), cur: tabOf(screen) === label ? 'page' : undefined }));
+    const profileTabs = [['Details','profile'],['Erfolge','achievements'],['Frühere Reisen','trips']].map(([label, k]) => ({ label, cls: k === screen ? 'hd-chip--accent' : '', go: () => this.setState({ screen: k, from: null }) }));
+
+    const allG = S.gro.flatMap(g => g[1]); const gDone = allG.filter(x => x[2]).length;
+    const gro = { done: gDone, total: allG.length, pct: Math.round(gDone / allG.length * 100) + '%' };
+    const groceryGroups = S.gro.map((g, gi) => ({
+      name: g[0], meta: g[1].filter(x => x[1]).length + '/' + g[1].length + ' vergeben',
+      items: g[1].map((it, ii) => ({ name: it[0], done: !!it[2], who: it[1] ? P(it[1]).n : 'Übernehmen', whoColor: it[1] ? 'var(--ink-2)' : 'var(--terracotta-ink)',
+        toggle: () => this.setState(st => ({ gro: st.gro.map((G, a) => a !== gi ? G : [G[0], G[1].map((I, b) => b !== ii ? I : [I[0], I[1] || 'NW', I[2] ? 0 : 1])]) })) })),
+    }));
+    const pm = S.packMine, pDone = pm.filter(x => x[1]).length, open = S.packGroup.filter(x => !x[1]).length;
+    const pack = { done: pDone, total: pm.length, pct: Math.round(pDone / pm.length * 100) + '%', mine: pDone + '/' + pm.length + ' gepackt', open: open ? open + ' offen' : 'Alles vergeben' };
+    const packMine = pm.map((x, i) => ({ name: x[0], done: !!x[1], toggle: () => this.setState(st => ({ packMine: st.packMine.map((y, j) => j === i ? [y[0], y[1] ? 0 : 1] : y) })) }));
+    const packGroup = S.packGroup.map((x, i) => ({ name: x[0], who: x[1], claimed: !!x[1], open: !x[1], claim: () => this.setState(st => ({ packGroup: st.packGroup.map((y, j) => j === i ? [y[0], 'Du'] : y) })) }));
+
+    const cars = CARS.map(c => { const free = c.seats.filter(x => !x).length; return { name: c.name, from: c.from, seats: c.seats.map(seat), free: free + (free === 1 ? ' Platz frei' : ' Plätze frei'), metaCls: free ? 'hd-slip__meta--alert' : '' }; });
+    const days = DAYS.map((d, i) => ({ short: d[0], cls: i === S.day ? 'hd-chip--accent' : '', pick: () => this.setState({ day: i }) }));
+    const D = DAYS[S.day];
+    const meal = { dinner: D[1], diet: D[5], lunch: D[6], breakfast: D[7], short: D[0],
+      openRecipe: () => this.setState({ screen: 'recipe', from: 'roster', recipe: D[8], serves: 14 }) };
+    const nm = ids => ids.map(id => P(id).n).join(' & ');
+    const DUTY = ['Kochen','Abwasch','Aufräumen'];
+    const duties = [D[2], D[3], D[4]].map((ids, k) => ({ label: DUTY[k], people: ids.map(P), names: nm(ids), bg: ids.includes('NW') ? 'var(--terracotta-tint)' : 'transparent' }));
+    const myShifts = DAYS.flatMap(d => [d[2], d[3], d[4]].map((ids, k) => ids.includes('NW') ? DUTY[k] + ' ' + d[0].split(' ')[0] : null).filter(Boolean)).join(' · ');
+    const mealPreview = DAYS.slice(0, 3).map(d => ({ short: d[0], dinner: d[1], cooks: d[2].map(P) }));
+    const rooms = [['Gipfel','Doppelbett + Etagenbett',['MK','SA','IM',null]],['Arve','2 Einzelbetten',['JB','BF']],['Lärche','Doppelbett',['RP','HR']],['Stübli','2 Etagenbetten',['TH','FO','ML',null]],['Dachboden','4 Matratzen',['CS','KL','LD',null]]]
+      .map(r => ({ name: r[0], beds: r[1], seats: r[2].map(seat) }));
+    const crew = Object.keys(PEOPLE).map(id => {
+      const car = CARS.find(c => c.seats.includes(id)); const room = rooms.find(r => r.seats.some(x => x.i === id));
+      return { ...P(id), n: id === 'NW' ? 'Nina (du)' : PEOPLE[id][0], detail: (car ? car.name : 'Braucht einen Platz') + ' · ' + (room ? room.name : 'Noch kein Bett'), tag: id === 'NW' || id === 'MK' ? 'Orga' : (car && car.seats[0] === id ? 'Fährt' : '') };
+    });
+    const photos = ['MK','JB','NW','SA','RP','TH','IM','KL','HR'].map(P);
+    const ALL = [...UPCOMING.map(t => ({ ...t, isPast: false })), ...PAST.map(t => ({ ...t, isPast: true, dates: t.when, num: String(t.nights), label: 'Nächte' }))];
+    const A = ALL[S.active];
+    const pt = PAST[S.past];
+    const pIdx = S.past + UPCOMING.length;
+    const tripsUpcoming = UPCOMING.map((t, i) => ({ name: t.name, meta: t.when + ' · ' + t.people + ' dabei' + (t.planning ? ' · in Planung' : ''), chip: i === S.active ? 'Aktiv' : (t.planning ? 'Planung' : 'Offen'), chipCls: i === S.active ? 'hd-chip--accent' : 'hd-chip--quiet', activate: () => this.activate(i) }));
+    const tripsPast = PAST.map((t, i) => ({ name: t.name, when: t.when, isActive: S.active === i + UPCOMING.length, activate: () => this.activate(i + UPCOMING.length) }));
+    const past = PAST.map((t, i) => ({ ...t, isActive: S.active === i + UPCOMING.length, open: () => this.setState({ screen: 'pastTrip', from: 'trips', past: i }) }));
+    const filters = ['Alle','Vegetarisch','Vegan','Ein Topf','Frühstück'];
+    const recipeFilters = filters.map(f => ({ label: f, cls: f === S.rFilter ? 'hd-chip--accent' : '', pick: () => this.setState({ rFilter: f }) }));
+    const recipeList = RECIPES.map((r, i) => ({ ...r, i })).filter(r => S.rFilter === 'Alle' || r.tags.includes(S.rFilter) || r.diet === S.rFilter)
+      .map(r => ({ ...r, open: () => this.setState({ screen: 'recipe', from: 'recipes', recipe: r.i, serves: r.serves }) }));
+    const R = RECIPES[S.recipe];
+    const fmt = (v, u) => {
+      if (u.includes('pro')) return Math.max(1, Math.ceil(S.serves / 7)) + ' Gläser';
+      const q = v * S.serves;
+      if (u === 'kg' && q < 1) return Math.round(q * 100) * 10 + ' g';
+      if (u === 'l' && q < 1) return Math.round(q * 100) * 10 + ' ml';
+      return num(Math.round(q * 10) / 10) + ' ' + u;
+    };
+    const rec = { ingredients: R.ing.map(x => ({ n: x[0], q: fmt(x[1], x[2]) })), steps: R.steps.map((t, i) => ({ n: i + 1, t })) };
+    const picTemplates = ['Stempel','Raster','Zahlen'].map(t => ({ label: t, cls: t === S.pic ? 'hd-chip--accent' : '', pick: () => this.setState({ pic: t }) }));
+
+    const titles = {
+      rides: ['Wer fährt','3 Autos · 12 von 14 haben einen Platz'], groceries: ['Einkauf','Übernimm, was du kaufst. Abhaken, sobald es im Auto ist.'],
+      roster: ['Küchendienst','Wer kocht, wer spült, Tag für Tag.'], games: ['Spiele','Für lange Abende im Chalet.'],
+      packing: ['Packliste','Deine Liste und was die Herde gemeinsam mitbringt.'],
+      photos: ['Fotos', photos.length + ' geteilt · alle können hochladen'], crew: ['Die Herde','14 dabei · 2 vielleicht'],
+      pastTrip: [pt.name, pt.when + ' · ' + pt.people + ' waren dabei'], recipe: [R.name, R.time + ' · ' + R.diet + ' · von ' + R.by],
+      sharepic: ['WhatsApp Status','Layout wählen, Foto tauschen, teilen.'], admin: ['Admin', A.name], stay: ['Chalet Bergsonne','6 Zimmer · 16 Schlafplätze · Whirlpool'],
+    };
+    const t = titles[screen] || ['',''];
+    const defaultBack = { pastTrip:'trips', recipe:'recipes' }[screen] || ({ Reise:'home', Extras:'extras', Profil:'profile' })[tabOf(screen)];
+    const backTo = S.from && S.from !== screen && S.from !== 'login' ? S.from : defaultBack;
+    const backNames = { home:'Reise', trips:'Frühere Reisen', recipes:'Rezepte', extras:'Extras', profile:'Profil', roster:'Küchendienst', photos:'Fotos', pastTrip:'Rückblick' };
+    const eyebrows = { pastTrip:'Frühere Reise', recipe:'Rezepte', sharepic:'Extras', admin:'Orga', games:'Extras' };
+
+    const during = this.props.phase === 'during' && S.active === 0;
+    const L = (label, k) => ({ label, go: go[k], bg: screen === k ? 'var(--terracotta-tint)' : 'transparent' });
+    const goK = k => () => this.nav(k);
+    const tripMeta = { home: [A.short, ''], rides: ['2 brauchen Platz', 'alert'], groceries: [gro.done + '/' + gro.total + ' erledigt', ''], packing: [pack.mine, ''], roster: ['Du kochst Mo', ''], stay: ['Chalet Bergsonne', ''], photos: [photos.length + ' geteilt', ''], crew: ['14 dabei', ''] };
+    const menuTrip = TRIP_MODS.map(([label, k]) => ({ label, go: goK(k), meta: tripMeta[k][0], metaColor: tripMeta[k][1] ? 'var(--terracotta-deep)' : 'var(--ink-2)', bg: k === screen ? 'var(--terracotta-tint)' : 'var(--surface-card)' }));
+    const EXTRA_ITEMS = [['WhatsApp Status','sharepic'],['Rezepte','recipes'],['Spiele','games'],['Admin','admin']];
+    const PROFILE_ITEMS = [['Details','profile'],['Erfolge','achievements'],['Frühere Reisen','trips']];
+    const menuExtras = EXTRA_ITEMS.map(([label, k]) => ({ label, go: goK(k), cls: k === screen ? 'hd-chip--accent' : '' }));
+    const menuProfile = PROFILE_ITEMS.map(([label, k]) => ({ label, go: goK(k), cls: k === screen ? 'hd-chip--accent' : '' }));
+    const modNav = [...TRIP_MODS, ['Extras','extras'], ['Profil','profile']].map(([label, k], i) => ({ label, go: goK(k), ml: i === TRIP_MODS.length ? '6px' : '0', bl: i === TRIP_MODS.length ? '1.5px solid var(--paper-sunk)' : '0',
+      cur: (k === screen || (k === 'extras' && tabOf(screen) === 'Extras' && screen !== 'login') || (k === 'profile' && tabOf(screen) === 'Profil')) ? 'page' : undefined }));
+    const ALL_LABELS = Object.fromEntries([...TRIP_MODS, ...EXTRA_ITEMS, ...PROFILE_ITEMS, ['Extras','extras'], ['Rezept','recipe'], ['Rückblick','pastTrip']].map(([l, k]) => [k, l]));
+    const quickActions = [
+      ['Einkauf hinzufügen', 'Landet direkt auf der Liste', 'groceries'], ['Fahrt anbieten', 'Kai & Lou brauchen noch einen Platz', 'rides'],
+      ['Fotos teilen', 'Für alle in der Herde', 'photos'], ['Etwas mitbringen', 'Erste-Hilfe-Set ist noch offen', 'packing'], ['Küchendienst tauschen', 'Du kochst Mo mit Finn', 'roster'],
+    ].map(([label, meta, k]) => ({ label, meta, go: goK(k) }));
+    const index = [
+      { title:'0 · Start', items:[L('Anmelden','login')] },
+      { title:'1 · Reise', items:[L('Übersicht','home'),{ label:'Reise wechseln', go: () => this.setState({ screen:'home', switcher:true }), bg: S.switcher ? 'var(--terracotta-tint)' : 'transparent' },L('Wer fährt','rides'),L('Einkauf','groceries'),L('Packliste','packing'),L('Küchendienst','roster'),L('Unterkunft','stay'),L('Fotos','photos'),L('Herde','crew')] },
+      { title:'2 · Extras', items:[L('Extras','extras'),L('WhatsApp Status','sharepic'),L('Rezepte','recipes'),L('Rezept','recipe'),L('Spiele','games'),L('Admin','admin')] },
+      { title:'3 · Profil', items:[L('Details','profile'),L('Erfolge','achievements'),L('Frühere Reisen','trips'),L('Rückblick','pastTrip')] },
+    ];
+
+    return {
+      s, go, nav, index, subTabs, hasSubTabs: subTabs.length > 0, showBack, profileTabs, duties, myShifts,
+      navTabs: screen !== 'login' && menu === 'tabs', navModules: screen !== 'login' && menu === 'modules', navSingle: screen !== 'login' && menu === 'single', navAction: screen !== 'login' && menu === 'action',
+      modNav, menuTrip, menuExtras, menuProfile, quickActions,
+      whereGroup: tabOf(screen), whereLabel: ALL_LABELS[screen] || '',
+      sheetMenu: S.sheet === 'menu', sheetNew: S.sheet === 'new', sheetMore: S.sheet === 'more',
+      openMenuSheet: () => this.setState({ sheet: 'menu' }), openNewSheet: () => this.setState({ sheet: 'new' }), openMoreSheet: () => this.setState({ sheet: 'more' }), closeSheet: () => this.setState({ sheet: null }),
+      actCur: { trip: tabOf(screen) === 'Reise' ? 'page' : undefined, more: tabOf(screen) !== 'Reise' ? 'page' : undefined }, login: () => this.setState({ screen: 'home', from: null }), logout: () => this.setState({ screen: 'login', from: null, switcher: false, sheet: null }),
+      crewPreview4: ['MK','JB','RP','SA'].map(P), recipeCount: RECIPES.length, gameCount: GAMES.length,
+      earned: EARNED.map(e => ({ num: e[0], unit: e[1], name: e[2] })), earnedCount: EARNED.length,
+      nextUp: NEXT_UP.map(n => ({ name: n[0], desc: n[1], progress: n[2] + '/' + n[3], pct: Math.round(n[2] / n[3] * 100) + '%' })),
+      showIndex: this.props.showIndex ?? true,
+      during, homeEyebrow: A.isPast ? 'Frühere Reise · ' + A.when : during ? 'Unterwegs' : A.planning ? 'In Planung' : 'Nächstes Abenteuer',
+      stampNum: during ? '3' : A.num, stampLabel: during ? 'von 8 Tagen' : A.label,
+      trip: { name: A.name, isPast: A.isPast, notPast: !A.isPast, line: A.dates + ' · ' + A.people + (A.isPast ? ' waren dabei' : ' dabei') },
+      switcherOpen: S.switcher, openSwitcher: () => this.setState({ switcher: true, sheet: null, screen: S.screen === 'login' ? 'home' : S.screen }), closeSwitcher: () => this.setState({ switcher: false }),
+      tripsUpcoming, tripsPast, activateNext: () => this.activate(0), nextShort: UPCOMING[0].short,
+      cars, gro, groceryGroups, pack, packMine, packGroup, days, meal, mealPreview, rooms, crew,
+      photos, photoCount: photos.length,
+      past, pastCount: PAST.length, pt: { ...pt, isActive: S.active === pIdx, notActive: S.active !== pIdx, activate: () => this.activate(pIdx), stats: [{ v: pt.nights, l: 'Nächte' }, { v: pt.meals, l: 'Abendessen' }, { v: pt.photos, l: 'Fotos' }] },
+      recipeFilters, recipeList, rec, serves: S.serves,
+      servesUp: () => this.setState(st => ({ serves: st.serves + 1 })), servesDown: () => this.setState(st => ({ serves: Math.max(1, st.serves - 1) })),
+      games: GAMES, picTemplates, pic: { stamp: S.pic === 'Stempel', grid: S.pic === 'Raster', stats: S.pic === 'Zahlen' },
+      modules: MODULES.map((name, i) => ({ name, on: S.modules[i], toggle: () => this.setState(st => ({ modules: st.modules.map((v, j) => j === i ? !v : v) })) })),
+      modulesOn: S.modules.filter(Boolean).length + '/' + MODULES.length,
+      moduleTitle: t[0], moduleSub: t[1], moduleEyebrow: eyebrows[screen] || A.short,
+      back: () => this.setState({ screen: backTo, from: null }), backLabel: backNames[backTo] || 'Zurück',
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+// REISE · ÜBERSICHT (design: Herda App v4 DE) + "Reise wechseln" sheet.
+import { useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
+import { useMutation, useQuery } from 'convex/react'
+import { api } from '../../convex/_generated/api'
+import { TopBar } from '../components/layouts'
+import { TripSwitcher } from '../components/TripSwitcher'
+import { AvatarStack, Button, ButtonLink, Chip, Eyebrow, Grid2, Loading, ProgressBar, SeatRow, Slip, SlipHead, Stack, Stamp } from '../components/ui'
+import { dateRange, dayShort, daysBetween, daysUntil, monthYear, phaseOf, todayISO } from '../lib/dates'
+import { useSession, type ActiveTrip, type Me } from '../lib/session'
+
+/** "Kai", "Kai & Lou", "Kai, Lou & Ida" */
+function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? ''
+  return names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1]
+}
+
+const weekday = (iso: string) => dayShort(iso).split(' ')[0]
+
+function AvatarButton({ me }: { me: Me }) {
+  const navigate = useNavigate()
+  return (
+    <button type="button" onClick={() => navigate('/profil')} className={`hd-avatar hd-avatar--l hd-avatar--${me.color}`} style={{ border: 0, cursor: 'pointer' }}>
+      {me.initials}
+    </button>
+  )
+}
+
+export default function HomePage() {
+  const { me, trip } = useSession()
+  if (!trip) return <NoTrip me={me} />
+  return <TripHome key={trip.id} me={me} trip={trip} />
+}
+
+function NoTrip({ me }: { me: Me }) {
+  const navigate = useNavigate()
+  return (
+    <>
+      <TopBar right={<AvatarButton me={me} />} />
+      <div style={{ padding: '14px 20px 0' }}>
+        <div style={{ font: 'var(--type-display-l)', marginTop: 6 }}>Noch keine Reise</div>
+        <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 8, textWrap: 'pretty' }}>
+          Leg eine neue Reise an oder tritt mit einem Einladungscode bei.
+        </div>
+        <Button variant="primary" style={{ marginTop: 18 }} onClick={() => navigate('/admin/neu')}>
+          Neue Reise starten
+        </Button>
+      </div>
+    </>
+  )
+}
+
+function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
+  const navigate = useNavigate()
+  const today = todayISO()
+  const data = useQuery(api.overview.get, { tripId: trip.id, today })
+  const trips = useQuery(api.trips.mine)
+  const setActive = useMutation(api.trips.setActive)
+  const [switcher, setSwitcher] = useState(false)
+
+  const phase = phaseOf(trip)
+  const isPast = phase === 'past'
+  const during = phase === 'during'
+  const mods = trip.modules
+
+  const eyebrow = isPast ? 'Frühere Reise · ' + monthYear(trip.startDate) : during ? 'Unterwegs' : 'Nächstes Abenteuer'
+  const totalDays = daysBetween(trip.startDate, trip.endDate).length
+  let stampNum: number
+  let stampLabel: string
+  if (isPast) {
+    stampNum = Math.max(0, totalDays - 1)
+    stampLabel = stampNum === 1 ? 'Nacht' : 'Nächte'
+  } else if (during) {
+    stampNum = daysBetween(trip.startDate, today).length
+    stampLabel = `von ${totalDays} Tagen`
+  } else {
+    stampNum = daysUntil(trip.startDate)
+    stampLabel = stampNum === 1 ? 'Tag' : 'Tage'
+  }
+
+  const next = (trips ?? [])
+    .filter((t) => t.id !== trip.id && phaseOf(t) !== 'past')
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))[0]
+
+  const nameOf = (p: { id: string; name: string }) => (p.id === me.id ? 'Du' : p.name)
+
+  // ---- Braucht dich ----
+  const needs: Array<{ label: string; to: string }> = []
+  if (data && !isPast) {
+    if (data.needs.bed) needs.push({ label: 'Bett wählen', to: '/unterkunft' })
+    if (mods.groceries && data.needs.unclaimedGroceries > 0) {
+      const n = data.needs.unclaimedGroceries
+      needs.push({ label: `${n} ${n === 1 ? 'Einkauf' : 'Einkäufe'} übernehmen`, to: '/einkauf' })
+    }
+    if (mods.packing && data.needs.openGroupItem) needs.push({ label: `${data.needs.openGroupItem}?`, to: '/packliste' })
+  }
+
+  // Design: "Du kochst Mo · Abwasch Do" — first shift as a sentence, the next as a noun; two at most so it fits one line.
+  const FIRST_SHIFT = { Kochen: (d: string) => `Du kochst ${d}`, Abwasch: (d: string) => `Du spülst ${d}`, Aufräumen: (d: string) => `Du räumst ${d} auf` }
+  const shiftsMeta = data?.roster.myShifts
+    .slice(0, 2)
+    .map((s, i) => (i === 0 ? FIRST_SHIFT[s.kind](weekday(s.date)) : `${s.kind} ${weekday(s.date)}`))
+    .join(' · ')
+
+  const stayLine = data ? [data.stay.rooms > 0 ? `${data.stay.rooms} Zimmer` : null, data.stay.checkIn ? `ab ${data.stay.checkIn}` : null].filter(Boolean).join(' · ') : ''
+
+  return (
+    <>
+      <TopBar right={<AvatarButton me={me} />} />
+      <div style={{ padding: '14px 20px 0', display: 'flex', gap: 14, alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <div style={{ minWidth: 0 }}>
+          <Eyebrow>{eyebrow}</Eyebrow>
+          <button
+            type="button"
+            onClick={() => setSwitcher(true)}
+            style={{ all: 'unset', cursor: 'pointer', display: 'block', font: 'var(--type-display-l)', marginTop: 6, textWrap: 'pretty' }}
+          >
+            {trip.name} <span style={{ font: '400 18px var(--font-ui)', color: 'var(--ink-3)' }}>▾</span>
+          </button>
+          <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 8 }}>
+            {dateRange(trip.startDate, trip.endDate)}
+            {data && ` · ${data.members.dabei}${isPast ? ' waren dabei' : ' dabei'}`}
+          </div>
+        </div>
+        <Stamp value={stampNum} label={stampLabel} />
+      </div>
+
+      {isPast && (
+        <Slip callout style={{ margin: '18px 16px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <div style={{ font: 'var(--type-body-s)' }}>Frühere Reise. Listen sind nur lesbar.</div>
+          {next && (
+            <Button size="sm" style={{ whiteSpace: 'nowrap', flex: 'none' }} onClick={() => void setActive({ tripId: next.id })}>
+              Zur {next.short}
+            </Button>
+          )}
+        </Slip>
+      )}
+
+      {data === undefined ? (
+        <Loading />
+      ) : (
+        <>
+          {during && data.today && (
+            <TodaySlip today={data.today} names={(data.today.cookingWith ?? []).map(nameOf)} cooking={data.today.cookingWith !== null} />
+          )}
+
+          {needs.length > 0 && (
+            <Slip callout style={{ margin: '18px 16px 0' }}>
+              <Eyebrow alert>Braucht dich · {needs.length}</Eyebrow>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                {needs.map((n, i) => (
+                  <Chip key={n.to} tone={i === 0 ? 'accent' : 'default'} onClick={() => navigate(n.to)}>
+                    {n.label}
+                  </Chip>
+                ))}
+              </div>
+            </Slip>
+          )}
+
+          <Stack>
+            {mods.rides && (
+              <Slip tape="mustard" onClick={() => navigate('/fahrten')}>
+                <SlipHead
+                  title="Wer fährt"
+                  meta={
+                    data.rides.needSeat.length > 0
+                      ? `${joinNames(data.rides.needSeat.map(nameOf))} ${data.rides.needSeat.length === 1 ? 'braucht' : 'brauchen'} einen Platz`
+                      : 'Alle haben einen Platz'
+                  }
+                  alert={data.rides.needSeat.length > 0}
+                />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12, font: '500 13px var(--font-ui)' }}>
+                  {data.rides.cars.map((car) => (
+                    <div key={car.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                      <span>{car.name}</span>
+                      <SeatRow seats={car.seats} />
+                    </div>
+                  ))}
+                  {data.rides.cars.length === 0 && <span style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>Noch keine Fahrten.</span>}
+                </div>
+              </Slip>
+            )}
+
+            {(mods.groceries || mods.packing) && (
+              <Grid2>
+                {mods.groceries && <CountTile title="Einkauf" done={data.groceries.done} total={data.groceries.total} onClick={() => navigate('/einkauf')} />}
+                {mods.packing && <CountTile title="Packliste" done={data.packing.done} total={data.packing.total} onClick={() => navigate('/packliste')} />}
+              </Grid2>
+            )}
+
+            {mods.roster && data.roster.days.length > 0 && (
+              <Slip onClick={() => navigate('/kuechendienst')}>
+                <SlipHead title="Küchendienst" meta={shiftsMeta || undefined} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+                  {data.roster.days.map((d) => (
+                    <div key={d.date} style={{ display: 'flex', alignItems: 'center', gap: 10, font: 'var(--type-body-s)' }}>
+                      <span style={{ width: 52, flex: 'none', font: '600 12px var(--font-ui)', color: 'var(--ink-3)' }}>{dayShort(d.date)}</span>
+                      <span style={{ flex: 1, minWidth: 0 }}>{d.dinner ?? '–'}</span>
+                      <AvatarStack people={d.cooks} />
+                    </div>
+                  ))}
+                </div>
+              </Slip>
+            )}
+
+            {(mods.crew || mods.stay) && (
+              <Grid2>
+                {mods.crew && (
+                  <Tile title="Herde" onClick={() => navigate('/herde')}>
+                    <div style={{ font: 'var(--type-caption)', color: 'var(--ink-2)', marginTop: 8 }}>
+                      {data.members.dabei} dabei{data.members.vielleicht > 0 && ` · ${data.members.vielleicht} vielleicht`}
+                    </div>
+                    {data.members.preview.length > 0 && (
+                      <div style={{ marginTop: 8, display: 'flex' }}>
+                        <AvatarStack people={data.members.preview} />
+                      </div>
+                    )}
+                  </Tile>
+                )}
+                {mods.stay && (
+                  <Tile title="Unterkunft" onClick={() => navigate('/unterkunft')}>
+                    {data.stay.name && <div style={{ font: 'var(--type-caption)', color: 'var(--ink-2)', marginTop: 8 }}>{data.stay.name}</div>}
+                    {stayLine && <div style={{ font: '600 13px/1.4 var(--font-ui)', marginTop: 2 }}>{stayLine}</div>}
+                  </Tile>
+                )}
+              </Grid2>
+            )}
+
+            {trip.splidUrl &&
+              (during ? (
+                <Slip style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, boxShadow: 'var(--shadow-xs)' }}>
+                  <span style={{ font: 'var(--type-label)' }}>Splid · Gemeinsame Ausgaben</span>
+                  <ButtonLink href={trip.splidUrl} variant="ghost" size="sm">
+                    Öffnen →
+                  </ButtonLink>
+                </Slip>
+              ) : (
+                <Slip style={{ padding: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ font: 'var(--type-display-xs)' }}>Splid</div>
+                    <div style={{ font: 'var(--type-caption)', color: 'var(--ink-2)', marginTop: 4 }}>Gemeinsame Ausgaben</div>
+                  </div>
+                  <ButtonLink href={trip.splidUrl} size="sm" style={{ flex: 'none' }}>
+                    Splid öffnen →
+                  </ButtonLink>
+                </Slip>
+              ))}
+          </Stack>
+        </>
+      )}
+
+      {switcher && <TripSwitcher activeId={trip.id} onClose={() => setSwitcher(false)} />}
+    </>
+  )
+}
+
+function TodaySlip({
+  today,
+  names,
+  cooking,
+}: {
+  today: { date: string; breakfast: string | null; lunch: string | null; dinner: string | null }
+  names: string[]
+  cooking: boolean
+}) {
+  const rows = (
+    [
+      ['Frühstück', today.breakfast],
+      ['Mittag', today.lunch],
+      ['Abendessen', today.dinner],
+    ] as const
+  ).filter(([, v]) => v)
+  if (rows.length === 0 && !cooking) return null
+  return (
+    <Slip tape="lake" style={{ margin: '18px 16px 0' }}>
+      <SlipHead title={`Heute · ${dayShort(today.date)}`} />
+      {rows.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12, font: 'var(--type-body-s)' }}>
+          {rows.map(([label, value]) => (
+            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+              <span style={{ color: 'var(--ink-3)' }}>{label}</span>
+              <span>{value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {cooking && (
+        <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1.5px dashed var(--paper-sunk)', font: '600 13px var(--font-ui)', color: 'var(--terracotta-ink)' }}>
+          {names.length > 0 ? `Du kochst heute mit ${joinNames(names)}.` : 'Du kochst heute.'}
+        </div>
+      )}
+    </Slip>
+  )
+}
+
+function Tile({ title, onClick, children }: { title: string; onClick: () => void; children?: ReactNode }) {
+  return (
+    <Slip onClick={onClick} style={{ padding: 14 }}>
+      <div style={{ font: 'var(--type-display-xs)' }}>{title}</div>
+      {children}
+    </Slip>
+  )
+}
+
+function CountTile({ title, done, total, onClick }: { title: string; done: number; total: number; onClick: () => void }) {
+  return (
+    <Tile title={title} onClick={onClick}>
+      <div style={{ font: '400 30px/1.1 var(--font-display)', marginTop: 8 }}>
+        {done}
+        <span style={{ fontSize: 16, color: 'var(--ink-3)' }}>/{total}</span>
+      </div>
+      <ProgressBar value={total ? done / total : 0} style={{ marginTop: 8 }} />
+    </Tile>
+  )
+}

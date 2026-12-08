@@ -10,12 +10,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Herda',
-        short_name: 'Herda',
-        description: 'Urlaubsbegleiter für unsere Gruppe',
+        name: 'herda',
+        short_name: 'herda',
+        description: 'Gruppenreisen planen, ohne 80 Nachrichten im Chat.',
         lang: 'de',
-        theme_color: '#2f7d5b',
-        background_color: '#f7f5f2',
+        theme_color: '#f4eee2',
+        background_color: '#f4eee2',
         display: 'standalone',
         start_url: '/',
         icons: [

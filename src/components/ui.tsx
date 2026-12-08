@@ -1,0 +1,338 @@
+// Herda design-system components (React ports of _ds/herda-design-system + patterns used in "Herda App v4 DE").
+// Every component maps onto the hd-* classes in src/styles/components.css.
+import type { CSSProperties, ReactNode } from 'react'
+
+export type Color = 'terracotta' | 'sage' | 'mustard' | 'lake' | 'plum' | 'khaki'
+export type Person = { id: string; name: string; initials: string; color: Color }
+
+const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(' ')
+
+/* ---------- Text ---------- */
+
+export function Eyebrow({ children, alert, style }: { children: ReactNode; alert?: boolean; style?: CSSProperties }) {
+  return (
+    <div className="hd-eyebrow" style={{ ...(alert ? { color: 'var(--terracotta-deep)' } : null), ...style }}>
+      {children}
+    </div>
+  )
+}
+
+export function Wordmark({ size }: { size?: number }) {
+  return (
+    <span className="hd-wordmark" style={size ? { fontSize: size, lineHeight: 1 } : undefined}>
+      herda
+    </span>
+  )
+}
+
+/* ---------- Buttons & chips ---------- */
+
+type ButtonProps = {
+  variant?: 'secondary' | 'primary' | 'ghost'
+  size?: 'md' | 'sm'
+  disabled?: boolean
+  type?: 'button' | 'submit'
+  onClick?: () => void
+  style?: CSSProperties
+  children?: ReactNode
+}
+export function Button({ variant = 'secondary', size = 'md', disabled, type = 'button', onClick, style, children }: ButtonProps) {
+  return (
+    <button
+      type={type}
+      className={cx('hd-btn', variant !== 'secondary' && 'hd-btn--' + variant, size === 'sm' && 'hd-btn--sm')}
+      disabled={disabled}
+      onClick={onClick}
+      style={style}
+    >
+      {children}
+    </button>
+  )
+}
+
+/** Link styled as a button (e.g. external Splid / Maps links). */
+export function ButtonLink({ href, variant = 'secondary', size = 'md', children, style }: { href: string; variant?: 'secondary' | 'primary' | 'ghost'; size?: 'md' | 'sm'; children: ReactNode; style?: CSSProperties }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className={cx('hd-btn', variant !== 'secondary' && 'hd-btn--' + variant, size === 'sm' && 'hd-btn--sm')}
+      style={{ textDecoration: 'none', color: variant === 'primary' ? 'var(--text-on-accent)' : 'var(--ink)', ...style }}
+    >
+      {children}
+    </a>
+  )
+}
+
+export type ChipTone = 'default' | 'accent' | 'tint' | 'quiet'
+export function Chip({ tone = 'default', onClick, style, children }: { tone?: ChipTone; onClick?: () => void; style?: CSSProperties; children: ReactNode }) {
+  const className = cx('hd-chip', tone !== 'default' && 'hd-chip--' + tone)
+  if (onClick) {
+    return (
+      <button type="button" className={className} onClick={onClick} style={{ cursor: 'pointer', ...style }}>
+        {children}
+      </button>
+    )
+  }
+  return (
+    <span className={className} style={style}>
+      {children}
+    </span>
+  )
+}
+
+/** Horizontal, scrollable row of chips (sub-tabs, day picker, filters). */
+export function ChipRow({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  return (
+    <div className="hide-scrollbar" style={{ display: 'flex', gap: 6, overflowX: 'auto', ...style }}>
+      {children}
+    </div>
+  )
+}
+
+/* ---------- Slip (card) ---------- */
+
+type SlipProps = {
+  size?: 'md' | 'lg'
+  callout?: boolean
+  tape?: 'mustard' | 'sage' | 'terracotta' | 'lake'
+  onClick?: () => void
+  style?: CSSProperties
+  children?: ReactNode
+}
+/** The paper slip — Herda's card. With onClick it renders as a tappable button. */
+export function Slip({ size = 'md', callout, tape, onClick, style, children }: SlipProps) {
+  const className = cx('hd-slip', size === 'lg' && 'hd-slip--l', callout && 'hd-slip--callout', onClick && 'slip-button')
+  const tapeEl = tape ? <span className={cx('hd-tape', tape !== 'mustard' && 'hd-tape--' + tape)} /> : null
+  // Callouts are flat in the design.
+  const s: CSSProperties = { ...(callout ? { boxShadow: 'none', padding: '12px 14px' } : null), ...style }
+  if (onClick) {
+    return (
+      <button type="button" className={className} onClick={onClick} style={s}>
+        {tapeEl}
+        {children}
+      </button>
+    )
+  }
+  return (
+    <div className={className} style={s}>
+      {tapeEl}
+      {children}
+    </div>
+  )
+}
+
+export function SlipHead({ title, meta, alert }: { title: ReactNode; meta?: ReactNode; alert?: boolean }) {
+  return (
+    <div className="hd-slip__head">
+      <span className="hd-slip__title">{title}</span>
+      {meta !== undefined && meta !== null && <span className={cx('hd-slip__meta', alert && 'hd-slip__meta--alert')}>{meta}</span>}
+    </div>
+  )
+}
+
+/** "Label ......... value" row used in Unterkunft / Profil details. */
+export function InfoRow({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+      <span style={{ color: 'var(--ink-3)' }}>{label}</span>
+      <span style={{ fontWeight: 500, textAlign: 'right' }}>{children}</span>
+    </div>
+  )
+}
+
+/** Big number tile (Einkauf 37/52, Profil stats). */
+export function StatTile({ value, label, center, style }: { value: ReactNode; label: ReactNode; center?: boolean; style?: CSSProperties }) {
+  return (
+    <div className="hd-slip" style={{ padding: 12, textAlign: center ? 'center' : undefined, ...style }}>
+      <div style={{ font: '400 26px/1.1 var(--font-display)' }}>{value}</div>
+      <div style={{ font: 'var(--type-caption)', color: 'var(--ink-2)', marginTop: 2 }}>{label}</div>
+    </div>
+  )
+}
+
+/* ---------- People ---------- */
+
+export function Avatar({ person, size = 'md', style }: { person: Pick<Person, 'initials' | 'color'>; size?: 'sm' | 'md' | 'lg'; style?: CSSProperties }) {
+  return (
+    <span className={cx('hd-avatar', 'hd-avatar--' + person.color, size === 'sm' && 'hd-avatar--s', size === 'lg' && 'hd-avatar--l')} style={style}>
+      {person.initials}
+    </span>
+  )
+}
+
+export function AvatarStack({ people, size = 'sm' }: { people: Array<Pick<Person, 'initials' | 'color'> & { id?: string }>; size?: 'sm' | 'md' | 'lg' }) {
+  return (
+    <span className="hd-avatar-stack">
+      {people.map((p, i) => (
+        <Avatar key={p.id ?? i} person={p} size={size} />
+      ))}
+    </span>
+  )
+}
+
+const INK_TEXT: Record<string, boolean> = { sage: true, mustard: true }
+
+/** Car seats / beds as circles — filled with the person's colour, empty = paper. */
+export function SeatRow({ seats, size = 'md', onSeatClick }: { seats: Array<Pick<Person, 'initials' | 'color'> | null>; size?: 'md' | 'lg'; onSeatClick?: (index: number) => void }) {
+  return (
+    <span className="hd-seats" style={{ gap: size === 'lg' ? 6 : 4 }}>
+      {seats.map((s, i) => {
+        const style: CSSProperties = s
+          ? { background: `var(--${s.color})`, color: INK_TEXT[s.color] ? 'var(--ink)' : 'var(--paper-raised)' }
+          : { background: 'var(--paper-raised)', color: 'var(--ink)' }
+        const className = cx('hd-seat', size === 'lg' && 'hd-seat--l')
+        const label = size === 'lg' && s ? s.initials : ''
+        if (onSeatClick && !s) {
+          return (
+            <button key={i} type="button" className={className} style={{ ...style, cursor: 'pointer', padding: 0 }} onClick={() => onSeatClick(i)} aria-label="Platz nehmen" />
+          )
+        }
+        return (
+          <span key={i} className={className} style={style}>
+            {label}
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
+/* ---------- Stamp, progress ---------- */
+
+export function Stamp({ value, label, size = 'md', style }: { value: ReactNode; label?: string; size?: 'md' | 'lg'; style?: CSSProperties }) {
+  return (
+    <div className={cx('hd-stamp', size === 'lg' && 'hd-stamp--l')} style={style}>
+      <div className="hd-stamp__face">
+        <span className="hd-stamp__num">{value}</span>
+        {label && <span className="hd-stamp__label">{label}</span>}
+      </div>
+    </div>
+  )
+}
+
+export function ProgressBar({ value, style }: { value: number; style?: CSSProperties }) {
+  const pct = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0)) * 100
+  return (
+    <div className="hd-progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} style={style}>
+      <span style={{ width: pct + '%' }} />
+    </div>
+  )
+}
+
+/* ---------- Form ---------- */
+
+export function Checkbox({ label, who, whoColor, checked, onChange, disabled, plain }: {
+  label: ReactNode
+  who?: ReactNode
+  whoColor?: string
+  checked: boolean
+  onChange?: (checked: boolean) => void
+  disabled?: boolean
+  /** No strike-through when checked (Admin → Module). */
+  plain?: boolean
+}) {
+  return (
+    <label className="hd-check">
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange?.(e.target.checked)} />
+      <span style={plain ? { textDecoration: 'none', color: 'var(--ink)' } : undefined}>{label}</span>
+      {who !== undefined && who !== null && (
+        <span className="hd-check__who" style={whoColor ? { color: whoColor } : undefined}>
+          {who}
+        </span>
+      )}
+    </label>
+  )
+}
+
+type InputProps = {
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  type?: string
+  readOnly?: boolean
+  autoComplete?: string
+  style?: CSSProperties
+}
+export function Input({ value, onChange, placeholder, type = 'text', readOnly, autoComplete, style }: InputProps) {
+  return (
+    <input
+      className="hd-input"
+      type={type}
+      value={value}
+      readOnly={readOnly}
+      autoComplete={autoComplete}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      style={{ minWidth: 0, ...style }}
+    />
+  )
+}
+
+/** Labelled field as in the login screen ("E-Mail"). */
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+      <span style={{ font: '600 12px var(--font-ui)', color: 'var(--ink-2)' }}>{label}</span>
+      {children}
+    </label>
+  )
+}
+
+export function TextField({ label, ...props }: InputProps & { label: string }) {
+  return (
+    <Field label={label}>
+      <Input {...props} style={{ width: '100%', ...props.style }} />
+    </Field>
+  )
+}
+
+/* ---------- Layout helpers ---------- */
+
+/** Vertical stack of slips with the design's 16px gutter and 14px gap. */
+export function Stack({ children, gap = 14, style }: { children: ReactNode; gap?: number; style?: CSSProperties }) {
+  return <div style={{ padding: '16px 16px 0', display: 'flex', flexDirection: 'column', gap, ...style }}>{children}</div>
+}
+
+export function Grid2({ children, gap = 14 }: { children: ReactNode; gap?: number }) {
+  return <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap }}>{children}</div>
+}
+
+export function ButtonRow({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  return <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', ...style }}>{children}</div>
+}
+
+export function Placeholder({ children, style }: { children?: ReactNode; style?: CSSProperties }) {
+  return (
+    <div className="hd-placeholder" style={style}>
+      {children}
+    </div>
+  )
+}
+
+/** Bottom sheet ("Reise wechseln"). */
+export function Sheet({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
+  return (
+    <>
+      <div className="sheet-backdrop" onClick={onClose} />
+      <div className="sheet hide-scrollbar" role="dialog" aria-modal="true">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
+          <span style={{ font: 'var(--type-display-m)' }}>{title}</span>
+          <Button size="sm" onClick={onClose}>
+            Schliessen
+          </Button>
+        </div>
+        {children}
+      </div>
+    </>
+  )
+}
+
+export function Loading() {
+  return <div style={{ padding: '36px 20px', font: 'var(--type-body-s)', color: 'var(--ink-3)' }}>Lädt …</div>
+}
+
+export function ErrorText({ children }: { children: ReactNode }) {
+  return children ? <div className="error-text">{children}</div> : null
+}

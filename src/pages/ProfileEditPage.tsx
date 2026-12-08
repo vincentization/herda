@@ -1,0 +1,134 @@
+// Profil bearbeiten (functional addition; also the onboarding screen "Willkommen bei herda").
+import { useState, type FormEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
+import { useMutation, useQuery } from 'convex/react'
+import { ConvexError } from 'convex/values'
+import type { FunctionReturnType } from 'convex/server'
+import { api } from '../../convex/_generated/api'
+import { Avatar, Button, ButtonRow, Checkbox, ErrorText, Loading, Slip, Stack, TextField, type Color } from '../components/ui'
+import { useSession } from '../lib/session'
+
+type Profile = NonNullable<FunctionReturnType<typeof api.profile.get>>
+
+const COLORS: Color[] = ['lake', 'terracotta', 'sage', 'mustard', 'plum', 'khaki']
+
+export default function ProfileEditPage() {
+  const { me } = useSession()
+  const [params] = useSearchParams()
+  const profile = useQuery(api.profile.get)
+  const onboarding = me.needsOnboarding || params.get('willkommen') === '1'
+  const navigate = useNavigate()
+
+  return (
+    <>
+      {onboarding ? (
+        <div style={{ padding: '6px 20px 0', minHeight: 42, display: 'flex', alignItems: 'center' }}>
+          <span className="hd-wordmark">herda</span>
+        </div>
+      ) : (
+        <div style={{ padding: '6px 16px 0', display: 'flex', alignItems: 'center', gap: 10, minHeight: 38 }}>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/profil')}>
+            Profil
+          </Button>
+        </div>
+      )}
+      <div style={{ padding: '10px 20px 0' }}>
+        <div style={{ font: 'var(--type-display-l)' }}>{onboarding ? 'Willkommen bei herda' : 'Profil bearbeiten'}</div>
+        {onboarding && <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 6, textWrap: 'pretty' }}>Erzähl der Herde kurz, wer du bist.</div>}
+      </div>
+      {profile === undefined || profile === null ? <Loading /> : <ProfileForm profile={profile} onboarding={onboarding} />}
+    </>
+  )
+}
+
+function ProfileForm({ profile, onboarding }: { profile: Profile; onboarding: boolean }) {
+  const update = useMutation(api.profile.update)
+  const navigate = useNavigate()
+  const [name, setName] = useState(profile.fullName ?? '')
+  const [homeTown, setHomeTown] = useState(profile.homeTown ?? '')
+  const [diet, setDiet] = useState(profile.diet ?? '')
+  const [allergies, setAllergies] = useState(profile.allergies.join(', '))
+  const [car, setCar] = useState(profile.car ?? '')
+  const [skills, setSkills] = useState(profile.skills ?? '')
+  const [emergencyContact, setEmergencyContact] = useState(profile.emergencyContact ?? '')
+  const [snores, setSnores] = useState(profile.snores)
+  const [color, setColor] = useState<Color>(profile.color)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const initials = profile.initials
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!name.trim()) {
+      setError('Bitte gib deinen Namen ein.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      await update({
+        name,
+        homeTown,
+        diet,
+        allergies: allergies.split(',').map((a) => a.trim()).filter(Boolean),
+        car,
+        skills,
+        emergencyContact,
+        snores,
+        color,
+      })
+      navigate(onboarding ? '/' : '/profil', { replace: onboarding })
+    } catch (err) {
+      setError(err instanceof ConvexError ? String(err.data) : 'Speichern hat nicht geklappt.')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => void submit(e)}>
+      <Stack>
+        <Slip>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <TextField label="Name" value={name} onChange={setName} placeholder="Nina Weber" autoComplete="name" />
+            <TextField label="Wohnort (Anreise von)" value={homeTown} onChange={setHomeTown} placeholder="Zürich" />
+            <TextField label="Ernährung" value={diet} onChange={setDiet} placeholder="Vegetarisch" />
+            <TextField label="Unverträglichkeiten (mit Komma getrennt)" value={allergies} onChange={setAllergies} placeholder="Keine Haselnüsse" />
+            <TextField label="Auto" value={car} onChange={setCar} placeholder="Kein Auto · kann fahren" />
+            <TextField label="Kann" value={skills} onChange={setSkills} placeholder="Ski, Erste Hilfe" />
+            <TextField label="Notfall" value={emergencyContact} onChange={setEmergencyContact} placeholder="Tim · +41 78 203 11 54" />
+            <Checkbox plain label="Schnarchst du?" checked={snores} onChange={setSnores} />
+          </div>
+        </Slip>
+        <Slip>
+          <div className="hd-slip__title">Farbe</div>
+          <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
+            {COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={c}
+                aria-pressed={c === color}
+                onClick={() => setColor(c)}
+                style={{ all: 'unset', cursor: 'pointer', borderRadius: '50%', outline: c === color ? '2px solid var(--ink)' : 'none', outlineOffset: 2 }}
+              >
+                <Avatar person={{ initials, color: c }} size="lg" />
+              </button>
+            ))}
+          </div>
+        </Slip>
+        <ErrorText>{error}</ErrorText>
+        <ButtonRow>
+          <Button variant="primary" type="submit" disabled={saving}>
+            {onboarding ? 'Los geht’s' : 'Speichern'}
+          </Button>
+          {!onboarding && (
+            <Button variant="ghost" onClick={() => navigate('/profil')}>
+              Abbrechen
+            </Button>
+          )}
+        </ButtonRow>
+      </Stack>
+    </form>
+  )
+}

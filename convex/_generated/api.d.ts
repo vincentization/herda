@@ -8,7 +8,23 @@
  * @module
  */
 
+import type * as admin from "../admin.js";
+import type * as auth from "../auth.js";
+import type * as crew from "../crew.js";
+import type * as groceries from "../groceries.js";
+import type * as invitations from "../invitations.js";
+import type * as lib_access from "../lib/access.js";
+import type * as lib_env from "../lib/env.js";
+import type * as lib_people from "../lib/people.js";
+import type * as overview from "../overview.js";
+import type * as packing from "../packing.js";
+import type * as profile from "../profile.js";
+import type * as rides from "../rides.js";
+import type * as roster from "../roster.js";
+import type * as seed from "../seed.js";
+import type * as stay from "../stay.js";
 import type * as trips from "../trips.js";
+import type * as users from "../users.js";
 
 import type {
   ApiFromModules,
@@ -17,7 +33,23 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  admin: typeof admin;
+  auth: typeof auth;
+  crew: typeof crew;
+  groceries: typeof groceries;
+  invitations: typeof invitations;
+  "lib/access": typeof lib_access;
+  "lib/env": typeof lib_env;
+  "lib/people": typeof lib_people;
+  overview: typeof overview;
+  packing: typeof packing;
+  profile: typeof profile;
+  rides: typeof rides;
+  roster: typeof roster;
+  seed: typeof seed;
+  stay: typeof stay;
   trips: typeof trips;
+  users: typeof users;
 }>;
 
 /**
@@ -46,4 +78,8 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authEmail: import("@convex-dev/auth/components/email/_generated/component.js").ComponentApi<"authEmail">;
+  resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;
+};
