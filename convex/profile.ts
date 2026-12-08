@@ -97,7 +97,7 @@ export const update = mutation({
       allergies: allergies.length ? allergies : undefined,
       car: clean(args.car, 80, "Auto"),
       skills: clean(args.skills, 120, "Kann"),
-      emergencyContact: clean(args.emergencyContact, 120, "Notfall"),
+      emergencyContact: clean(args.emergencyContact, 120, "Notfall Rufnummer"),
       snores: args.snores,
       color: args.color,
     });

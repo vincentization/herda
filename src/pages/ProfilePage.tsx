@@ -65,7 +65,7 @@ export default function ProfilePage() {
           ['Wohnort', profile.homeTown],
           ['Auto', profile.car],
           ['Kann', profile.skills],
-          ['Notfall', profile.emergencyContact],
+          ['Notfall Rufnummer', profile.emergencyContact],
         ] as Array<[string, string | null]>
       ).filter((r): r is [string, string] => !!r[1])
     : []

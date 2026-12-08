@@ -10,6 +10,53 @@ import { useSession } from '../lib/session'
 
 type Profile = NonNullable<FunctionReturnType<typeof api.profile.get>>
 
+const DIETS = ['Egal', 'Bevorzugt Vegetarisch', 'Vegetarisch', 'Vegan'] as const
+
+/** Ernährung als 4-stufige Skala. "Egal" wird als leerer Wert gespeichert. */
+function DietSlider({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const found = DIETS.findIndex((d) => d.toLowerCase() === value.trim().toLowerCase())
+  const index = found === -1 ? 0 : found
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+      <label htmlFor="diet-slider" style={{ font: '600 12px var(--font-ui)', color: 'var(--ink-2)' }}>
+        Ernährung
+      </label>
+      <input
+        id="diet-slider"
+        className="hd-range"
+        type="range"
+        min={0}
+        max={DIETS.length - 1}
+        step={1}
+        value={index}
+        aria-valuetext={DIETS[index]}
+        onChange={(e) => {
+          const i = Number(e.target.value)
+          onChange(i === 0 ? '' : DIETS[i])
+        }}
+      />
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${DIETS.length}, 1fr)`, gap: 4 }}>
+        {DIETS.map((d, i) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => onChange(i === 0 ? '' : d)}
+            style={{
+              all: 'unset',
+              cursor: 'pointer',
+              font: i === index ? '600 11px/1.25 var(--font-ui)' : '400 11px/1.25 var(--font-ui)',
+              color: i === index ? 'var(--terracotta-ink)' : 'var(--ink-3)',
+              textAlign: i === 0 ? 'left' : i === DIETS.length - 1 ? 'right' : 'center',
+            }}
+          >
+            {d}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 const COLORS: Color[] = ['lake', 'terracotta', 'sage', 'mustard', 'plum', 'khaki']
 
 export default function ProfileEditPage() {
@@ -92,11 +139,11 @@ function ProfileForm({ profile, onboarding }: { profile: Profile; onboarding: bo
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <TextField label="Name" value={name} onChange={setName} placeholder="Nina Weber" autoComplete="name" />
             <TextField label="Wohnort (Anreise von)" value={homeTown} onChange={setHomeTown} placeholder="Zürich" />
-            <TextField label="Ernährung" value={diet} onChange={setDiet} placeholder="Vegetarisch" />
+            <DietSlider value={diet} onChange={setDiet} />
             <TextField label="Unverträglichkeiten (mit Komma getrennt)" value={allergies} onChange={setAllergies} placeholder="Keine Haselnüsse" />
-            <TextField label="Auto" value={car} onChange={setCar} placeholder="Kein Auto · kann fahren" />
-            <TextField label="Kann" value={skills} onChange={setSkills} placeholder="Ski, Erste Hilfe" />
-            <TextField label="Notfall" value={emergencyContact} onChange={setEmergencyContact} placeholder="Tim · +41 78 203 11 54" />
+            {!onboarding && <TextField label="Auto" value={car} onChange={setCar} placeholder="Kein Auto · kann fahren" />}
+            {!onboarding && <TextField label="Kann" value={skills} onChange={setSkills} placeholder="Ski, Erste Hilfe" />}
+            <TextField label="Notfall Rufnummer" value={emergencyContact} onChange={setEmergencyContact} placeholder="Tim · +41 78 203 11 54" />
             <Checkbox plain label="Schnarchst du?" checked={snores} onChange={setSnores} />
           </div>
         </Slip>

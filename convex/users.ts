@@ -6,9 +6,12 @@ import { currentUser, requireUserId } from "./lib/access";
 import { colorFor, displayName, initialsOf } from "./lib/people";
 import { vColor } from "./schema";
 
-const vMethod = v.object({ name: v.literal("emailMagicLink"), profile: v.object({}) });
+const vMethod = v.union(
+  v.object({ name: v.literal("emailMagicLink"), profile: v.object({}) }),
+  v.object({ name: v.literal("usernamePassword"), profile: v.object({}) }),
+);
 
-/** Called by Convex Auth when a new email signs in for the first time. */
+/** Called by Convex Auth when a new account (email or username) signs in for the first time. */
 export const createUser = internalMutation({
   args: { method: vMethod },
   returns: v.id("users"),
