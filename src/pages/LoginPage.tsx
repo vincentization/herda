@@ -29,6 +29,8 @@ function sendErrorText(userError: Extract<SendResult, { success: false }>['userE
 }
 
 type Mode = 'link' | 'password'
+/** Sign in to an existing account, or create a new one (magic link only). */
+type Intent = 'signin' | 'signup'
 
 function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
   const options: Array<[Mode, string]> = [
@@ -156,6 +158,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [code, setCode] = useState('')
   const [mode, setMode] = useState<Mode>('link')
+  const [intent, setIntent] = useState<Intent>(params.get('neu') !== null ? 'signup' : 'signin')
 
   useEffect(() => {
     if (next) sessionStorage.setItem(NEXT_KEY, next)
@@ -195,14 +198,22 @@ export default function LoginPage() {
         </div>
         <div className="hd-slip hd-slip--l">
           <span className="hd-tape" />
-          <div className="hd-eyebrow">Willkommen zurück</div>
-          <ModeSwitch mode={mode} onChange={setMode} />
-          {mode === 'password' ? (
+          <div className="hd-eyebrow">{intent === 'signup' ? 'Konto erstellen' : 'Willkommen zurück'}</div>
+          {intent === 'signup' ? (
+            !sentTo && (
+              <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 10, textWrap: 'pretty' }}>
+                Gib deine E-Mail-Adresse ein. Mit dem Link bestätigst du sie und legst danach dein Profil an. Ein Passwort kannst du später im Profil festlegen.
+              </div>
+            )
+          ) : (
+            <ModeSwitch mode={mode} onChange={setMode} />
+          )}
+          {intent === 'signin' && mode === 'password' ? (
             <PasswordForm email={email} setEmail={setEmail} />
           ) : sentTo ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
               <div style={{ font: 'var(--type-body)', textWrap: 'pretty' }}>
-                Wir haben dir einen Link an <strong>{sentTo}</strong> geschickt. Er gilt 10 Minuten.
+                {intent === 'signup' ? 'Fast geschafft! ' : ''}Wir haben dir einen Link an <strong>{sentTo}</strong> geschickt. Er gilt 10 Minuten.
               </div>
               <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)' }}>Öffne ihn in diesem Browser.</div>
               <div>
@@ -225,7 +236,7 @@ export default function LoginPage() {
                 />
               </label>
               <Button type="submit" variant="primary" disabled={pending} style={{ width: '100%', justifyContent: 'center', marginTop: 4 }}>
-                {pending ? 'Sende …' : 'Link per E-Mail'}
+                {pending ? 'Sende …' : intent === 'signup' ? 'Bestätigungslink senden' : 'Link per E-Mail'}
               </Button>
               <ErrorText>{error}</ErrorText>
             </form>
@@ -240,17 +251,19 @@ export default function LoginPage() {
           </div>
         </form>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4, font: 'var(--type-body-s)', color: 'var(--ink-2)' }}>
-          Neu bei herda?
+          {intent === 'signup' ? 'Schon ein Konto?' : 'Neu bei herda?'}
           <Button
             variant="ghost"
             size="sm"
             onClick={() => {
               setSentTo(null)
+              setError(null)
               setMode('link')
+              setIntent(intent === 'signup' ? 'signin' : 'signup')
               setTimeout(() => emailRef.current?.focus(), 0)
             }}
           >
-            Konto erstellen
+            {intent === 'signup' ? 'Anmelden' : 'Konto erstellen'}
           </Button>
         </div>
       </div>
