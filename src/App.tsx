@@ -1,30 +1,48 @@
-import { useQuery } from 'convex/react'
-import { api } from '../convex/_generated/api'
-
-function daysUntil(isoDate: string) {
-  const ms = new Date(isoDate).getTime() - new Date().setHours(0, 0, 0, 0)
-  return Math.ceil(ms / 86_400_000)
-}
+import { Navigate, Route, Routes } from 'react-router'
+import { AppShell } from './components/AppShell'
+// Start (Agent A)
+import LoginPage from './pages/LoginPage'
+import MagicLinkPage from './pages/MagicLinkPage'
+import JoinPage from './pages/JoinPage'
+// Reise
+import HomePage from './pages/HomePage'
+import RidesPage from './pages/RidesPage'
+import StayPage from './pages/StayPage'
+import GroceriesPage from './pages/GroceriesPage'
+import PackingPage from './pages/PackingPage'
+import RosterPage from './pages/RosterPage'
+import CrewPage from './pages/CrewPage'
+// Extras
+import ExtrasPage from './pages/ExtrasPage'
+import AdminPage from './pages/AdminPage'
+import NewTripPage from './pages/NewTripPage'
+// Profil
+import ProfilePage from './pages/ProfilePage'
+import ProfileEditPage from './pages/ProfileEditPage'
+import PastTripsPage from './pages/PastTripsPage'
 
 export default function App() {
-  const trip = useQuery(api.trips.next)
-
   return (
-    <main className="app">
-      <h1>Herda</h1>
-      {trip === undefined && <p className="muted">Lädt …</p>}
-      {trip === null && <p className="muted">Noch kein Urlaub geplant.</p>}
-      {trip && (
-        <section className="card">
-          <h2>{trip.name}</h2>
-          <p>{trip.destination}</p>
-          <p className="countdown">
-            {daysUntil(trip.startDate) > 0
-              ? `Noch ${daysUntil(trip.startDate)} Tage`
-              : 'Wir sind im Urlaub!'}
-          </p>
-        </section>
-      )}
-    </main>
+    <Routes>
+      <Route path="/anmelden" element={<LoginPage />} />
+      <Route path="/anmelden/link" element={<MagicLinkPage />} />
+      <Route path="/j/:code" element={<JoinPage />} />
+      <Route element={<AppShell />}>
+        <Route index element={<HomePage />} />
+        <Route path="fahrten" element={<RidesPage />} />
+        <Route path="einkauf" element={<GroceriesPage />} />
+        <Route path="packliste" element={<PackingPage />} />
+        <Route path="kuechendienst" element={<RosterPage />} />
+        <Route path="unterkunft" element={<StayPage />} />
+        <Route path="herde" element={<CrewPage />} />
+        <Route path="extras" element={<ExtrasPage />} />
+        <Route path="admin" element={<AdminPage />} />
+        <Route path="admin/neu" element={<NewTripPage />} />
+        <Route path="profil" element={<ProfilePage />} />
+        <Route path="profil/bearbeiten" element={<ProfileEditPage />} />
+        <Route path="profil/reisen" element={<PastTripsPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }

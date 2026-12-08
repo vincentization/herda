@@ -4,6 +4,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "herda",
   "compatibility_date": "2026-11-01",
+  "routes": [{ "pattern": "herda.vincents.space", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
