@@ -1,0 +1,11 @@
+// Cloudflare Workers config: serves the built PWA as static assets.
+// Deployed automatically by Cloudflare Workers Builds on every push to GitHub.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "herda",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
