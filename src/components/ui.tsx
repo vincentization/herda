@@ -288,6 +288,55 @@ export function Input({ value, onChange, placeholder, type = 'text', readOnly, a
   )
 }
 
+/** Number field: − [ 4 ] +. Typing still works; the buttons step and clamp to min/max.
+ *  Value stays a string so callers keep their form state as before. */
+export function NumberInput({ value, onChange, min = 0, max, step = 1, readOnly, label }: {
+  value: string
+  onChange: (value: string) => void
+  min?: number
+  max?: number
+  step?: number
+  readOnly?: boolean
+  /** Accessible name for the buttons, e.g. "Sitze". */
+  label?: string
+}) {
+  const n = Number(value)
+  const current = value.trim() === '' || !Number.isFinite(n) ? min : n
+  const clamp = (x: number) => Math.min(max ?? Infinity, Math.max(min, x))
+  const set = (x: number) => onChange(String(clamp(x)))
+  return (
+    <span className="hd-stepper">
+      <button type="button" aria-label={label ? `${label} verringern` : 'Weniger'} disabled={readOnly || current <= min} onClick={() => set(current - step)}>
+        −
+      </button>
+      <input
+        className="hd-stepper__input"
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        aria-label={label}
+        value={value}
+        readOnly={readOnly}
+        onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, ''))}
+        onBlur={() => set(current)}
+      />
+      <button type="button" aria-label={label ? `${label} erhöhen` : 'Mehr'} disabled={readOnly || (max !== undefined && current >= max)} onClick={() => set(current + step)}>
+        +
+      </button>
+    </span>
+  )
+}
+
+/** Labelled number stepper. A div, not a <label>: tapping the label must not press "−". */
+export function NumberField({ label, ...props }: Parameters<typeof NumberInput>[0] & { label: string }) {
+  return (
+    <div role="group" aria-label={label} style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+      <span style={{ font: '600 12px var(--font-ui)', color: 'var(--ink-2)' }}>{label}</span>
+      <NumberInput label={label} {...props} />
+    </div>
+  )
+}
+
 /** Labelled field as in the login screen ("E-Mail"). */
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (

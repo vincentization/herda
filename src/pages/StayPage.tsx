@@ -7,7 +7,7 @@ import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { TripModuleLayout } from '../components/layouts'
-import { Button, ButtonLink, ButtonRow, ErrorText, Eyebrow, Field, Grid2, InfoRow, Input, Loading, Placeholder, SeatRow, Segmented, Slip, SlipHead, Stack, TextField } from '../components/ui'
+import { Button, ButtonLink, ButtonRow, ErrorText, Eyebrow, Field, Grid2, InfoRow, Loading, NumberField, Placeholder, SeatRow, Segmented, Slip, SlipHead, Stack, TextField } from '../components/ui'
 import { useIsOrga, useSession, type ActiveTrip } from '../lib/session'
 import { quoted, useUndoDelete } from '../lib/undo'
 
@@ -299,9 +299,7 @@ function RoomsEdit({ tripId, rooms }: { tripId: Id<'trips'>; rooms: StayData['ro
       <form onSubmit={(e) => void add(e)} style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14, paddingTop: 12, borderTop: '1.5px dashed var(--paper-sunk)' }}>
         <TextField label="Zimmername" value={name} onChange={setName} placeholder="Gipfel" />
         <TextField label="Betten" value={beds} onChange={setBeds} placeholder="Doppelbett + Etagenbett" />
-        <Field label="Schlafplätze">
-          <Input type="number" value={capacity} onChange={setCapacity} style={{ width: 90 }} />
-        </Field>
+        <NumberField label="Schlafplätze" value={capacity} onChange={setCapacity} min={1} max={20} />
         <ErrorText>{error}</ErrorText>
         <Button type="submit" size="sm" style={{ alignSelf: 'flex-start' }}>
           Zimmer hinzufügen

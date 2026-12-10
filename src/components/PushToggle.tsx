@@ -1,4 +1,5 @@
-// "Erinnerung um 20 Uhr" on/off for this device.
+// Push notifications on/off for this device. One switch for every kind of notification
+// (Brötchen-Erinnerung, Gruscheln, and whatever comes later).
 import { useState } from 'react'
 import { usePush } from '../lib/push'
 import { Checkbox, ErrorText, Slip } from './ui'
@@ -24,7 +25,13 @@ export function PushToggle({ card }: { card?: boolean }) {
 
   const toggleRow = (
     <div style={{ alignSelf: 'stretch' }}>
-      <Checkbox plain label="Abends um 20 Uhr an die Brötchen erinnern" checked={push.enabled} disabled={busy} onChange={(on) => void toggle(on)} />
+      <Checkbox
+        plain
+        label={card ? 'Benachrichtigungen auf diesem Gerät' : 'Benachrichtigungen erlauben, z. B. abends um 20 Uhr für die Brötchen'}
+        checked={push.enabled}
+        disabled={busy}
+        onChange={(on) => void toggle(on)}
+      />
       <ErrorText>{error}</ErrorText>
     </div>
   )

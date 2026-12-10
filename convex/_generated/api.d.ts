@@ -14,6 +14,7 @@ import type * as beerpong from "../beerpong.js";
 import type * as bring from "../bring.js";
 import type * as crew from "../crew.js";
 import type * as crons from "../crons.js";
+import type * as friends from "../friends.js";
 import type * as groceries from "../groceries.js";
 import type * as invitations from "../invitations.js";
 import type * as lib_access from "../lib/access.js";
@@ -47,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   bring: typeof bring;
   crew: typeof crew;
   crons: typeof crons;
+  friends: typeof friends;
   groceries: typeof groceries;
   invitations: typeof invitations;
   "lib/access": typeof lib_access;

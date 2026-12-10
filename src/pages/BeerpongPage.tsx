@@ -26,8 +26,8 @@ export default function BeerpongPage() {
   return (
     <SubpageLayout
       back={enter ? `${BASE}/turnier/${enter[1]}` : isTournament ? BASE : '/extras'}
-      backLabel={enter ? 'Turnier' : isTournament ? 'Beerpong' : 'Extras'}
-      title={enter ? (enter[2] === 'eintragen' ? 'Ergebnis eintragen' : 'Ergebnis bearbeiten') : 'Beerpong'}
+      backLabel={enter ? 'Turnier' : isTournament ? 'Beerpong-Ergebnisse' : 'Extras'}
+      title={enter ? (enter[2] === 'eintragen' ? 'Ergebnis eintragen' : 'Ergebnis bearbeiten') : 'Beerpong-Ergebnisse'}
       sub={isTab ? 'Turniere, Ergebnisse, Rangliste.' : undefined}
     >
       {isTab && (

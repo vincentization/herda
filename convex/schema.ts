@@ -252,6 +252,17 @@ export default defineSchema({
     .index("by_userId", ["userId"])
     .index("by_endpoint", ["endpoint"]),
 
+  // ---- Freunde: Gruscheln ----
+  // One poke from one person to another. `seenAt` is set once the recipient has
+  // dismissed it (or gruschelt back); until then the sender can't gruscheln again.
+  gruschels: defineTable({
+    fromId: v.id("users"),
+    toId: v.id("users"),
+    seenAt: v.optional(v.number()),
+  })
+    .index("by_toId_and_seenAt", ["toId", "seenAt"])
+    .index("by_fromId_and_toId", ["fromId", "toId"]),
+
   // Brötchen wish of one person for the Frühstück of one day (asked the evening before).
   // No document = not answered yet; count 0 = no Brötchen.
   rollOrders: defineTable({
@@ -324,19 +335,24 @@ export default defineSchema({
     .index("by_photoId_and_userId", ["photoId", "userId"]),
 
   // ---- Beerpong (Agent: beerpong) ----
-  // Independent of trips. A global player list (names, no accounts) and
-  // tournaments without a fixed schedule: anyone logs single results
+  // A global player list (names; linked to an account once picked as a
+  // Mitreisender) and tournaments, optionally assigned to a trip, with
+  // no fixed schedule: anyone logs single results
   // (1v1 or 2v2, always 6 cups per side) until the tournament is ended.
   beerpongPlayers: defineTable({
     name: v.string(),
     nameKey: v.string(), // lowercased name, for the duplicate check
     games: v.number(), // results this player appears in (all tournaments)
     createdBy: v.id("users"),
-  }).index("by_nameKey", ["nameKey"]),
+    userId: v.optional(v.id("users")), // set when picked as a Mitreisender of a trip
+  })
+    .index("by_nameKey", ["nameKey"])
+    .index("by_userId", ["userId"]),
   beerpongTournaments: defineTable({
     name: v.string(),
     status: v.union(v.literal("open"), v.literal("done")),
     createdBy: v.id("users"),
+    tripId: v.optional(v.id("trips")), // optional: its Mitreisende are offered as players
     endedAt: v.optional(v.number()),
     // Set when ended: everyone tied at the top of the standings.
     championIds: v.optional(v.array(v.id("beerpongPlayers"))),

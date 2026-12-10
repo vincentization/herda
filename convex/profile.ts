@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { mutation, query, type QueryCtx } from "./_generated/server";
 import { currentUser, requireUserId } from "./lib/access";
 import { colorFor, displayName, initialsOf } from "./lib/people";
 import { vColor } from "./schema";
@@ -10,6 +11,24 @@ function clean(value: string | undefined, max: number, label: string): string | 
   const s = value.trim();
   if (s.length > max) throw new ConvexError(`${label} ist zu lang (max. ${max} Zeichen)`);
   return s === "" ? undefined : s;
+}
+
+/** Trips joined (not abgesagt), meals cooked and cars driven, across all trips of a user. */
+export async function statsOf(ctx: QueryCtx, userId: Id<"users">) {
+  const memberships = await ctx.db.query("memberships").withIndex("by_userId", (q) => q.eq("userId", userId)).take(100);
+  const joined = memberships.filter((m) => m.status !== "abgesagt");
+  let cooked = 0;
+  let drove = 0;
+  for (const m of joined) {
+    const shifts = await ctx.db
+      .query("mealShifts")
+      .withIndex("by_tripId_and_userId", (q) => q.eq("tripId", m.tripId).eq("userId", userId))
+      .take(200);
+    cooked += shifts.filter((d) => d.role === "koch").length;
+    const cars = await ctx.db.query("cars").withIndex("by_tripId", (q) => q.eq("tripId", m.tripId)).take(50);
+    drove += cars.filter((c) => c.driverId === userId).length;
+  }
+  return { trips: joined.length, cooked, drove };
 }
 
 const nullableString = v.union(v.string(), v.null());
@@ -38,19 +57,7 @@ export const get = query({
   handler: async (ctx) => {
     const user = await currentUser(ctx);
     if (!user) return null;
-    const memberships = await ctx.db.query("memberships").withIndex("by_userId", (q) => q.eq("userId", user._id)).take(100);
-    const joined = memberships.filter((m) => m.status !== "abgesagt");
-    let cooked = 0;
-    let drove = 0;
-    for (const m of joined) {
-      const shifts = await ctx.db
-        .query("mealShifts")
-        .withIndex("by_tripId_and_userId", (q) => q.eq("tripId", m.tripId).eq("userId", user._id))
-        .take(200);
-      cooked += shifts.filter((d) => d.role === "koch").length;
-      const cars = await ctx.db.query("cars").withIndex("by_tripId", (q) => q.eq("tripId", m.tripId)).take(50);
-      drove += cars.filter((c) => c.driverId === user._id).length;
-    }
+    const stats = await statsOf(ctx, user._id);
     const full = displayName(user);
     return {
       id: user._id,
@@ -65,7 +72,7 @@ export const get = query({
       skills: user.skills ?? null,
       emergencyContact: user.emergencyContact ?? null,
       snores: user.snores ?? false,
-      stats: { trips: joined.length, cooked, drove },
+      stats,
     };
   },
 });

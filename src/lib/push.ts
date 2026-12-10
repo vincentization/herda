@@ -1,4 +1,4 @@
-// Web-Push on this device: subscribe / unsubscribe for the 20-Uhr Brötchen reminder.
+// Web-Push on this device: subscribe / unsubscribe for all notifications (Brötchen, Gruscheln, …).
 // iPhone/iPad: only works once herda is added to the home screen (iOS 16.4+).
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery } from 'convex/react'

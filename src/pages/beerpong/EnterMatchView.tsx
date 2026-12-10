@@ -52,6 +52,9 @@ function MatchForm({ tournament, all, match }: { tournament: TournamentData; all
   const updateMatch = useMutation(api.beerpong.updateMatch)
   const removeMatch = useMutation(api.beerpong.removeMatch)
   const addPlayer = useMutation(api.beerpong.addPlayer)
+  const playerForMember = useMutation(api.beerpong.playerForMember)
+  // Players just created for a Mitreisenden, shown until the player list catches up.
+  const [fresh, setFresh] = useState<Player[]>([])
   const pad = (team: Player[]): Array<PlayerId | null> => [team[0]?.id ?? null, team[1]?.id ?? null]
 
   const [size, setSize] = useState<1 | 2>(match ? (match.teamA.length === 1 ? 1 : 2) : 2)
@@ -66,7 +69,10 @@ function MatchForm({ tournament, all, match }: { tournament: TournamentData; all
   const [error, setError] = useState('')
   const back = `${BASE}/turnier/${tournament.info.id}`
 
-  const byId = new Map(all.map((p) => [p.id as string, p]))
+  const members = tournament.tripMembers
+  const byId = new Map([...fresh, ...all].map((p) => [p.id as string, p]))
+  const memberPlayerIds = new Set(members.flatMap((m) => (m.player ? [m.player.id as string] : [])))
+  const others = members.length > 0 ? all.filter((p) => !memberPlayerIds.has(p.id)) : all
   const a = teamA.slice(0, size)
   const b = teamB.slice(0, size)
   const complete = a.every(Boolean) && b.every(Boolean)
@@ -128,6 +134,18 @@ function MatchForm({ tournament, all, match }: { tournament: TournamentData; all
     try {
       const id = await addPlayer({ name })
       setNewName('')
+      if (!a.includes(id) && !b.includes(id)) place(id)
+    } catch (err) {
+      setError(errText(err))
+    }
+  }
+
+  const pickMember = async (m: (typeof members)[number]) => {
+    if (m.player) return place(m.player.id)
+    setError('')
+    try {
+      const id = await playerForMember({ tournamentId: tournament.info.id, userId: m.userId })
+      setFresh((f) => [...f, { id, name: m.name, initials: m.initials, color: m.color }])
       if (!a.includes(id) && !b.includes(id)) place(id)
     } catch (err) {
       setError(errText(err))
@@ -201,12 +219,31 @@ function MatchForm({ tournament, all, match }: { tournament: TournamentData; all
             {slots.filter((s) => s.side === 'B').map(slotButton)}
           </div>
         </div>
-        <Eyebrow style={{ marginTop: 16 }}>Spieler antippen</Eyebrow>
-        {all.length === 0 && (
+        {members.length > 0 && (
+          <>
+            <Eyebrow style={{ marginTop: 16 }}>Mitreisende · {tournament.info.trip?.name}</Eyebrow>
+            <div className="bp-pool">
+              {members.map((m) => {
+                const id = m.player?.id
+                const inA = id ? a.includes(id) : false
+                const inB = id ? b.includes(id) : false
+                return (
+                  <button key={m.userId} type="button" className={'bp-pool__p' + (inA || inB ? ' bp-pool__p--on' : '')} onClick={() => pickMember(m)}>
+                    <Avatar person={m.player ?? m} size="sm" />
+                    <span>{m.player?.name ?? m.name}</span>
+                    {(inA || inB) && <b className="bp-pool__tag">{inA ? 'A' : 'B'}</b>}
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        )}
+        <Eyebrow style={{ marginTop: 16 }}>{members.length > 0 ? 'Weitere Spieler' : 'Spieler antippen'}</Eyebrow>
+        {others.length === 0 && members.length === 0 && (
           <div style={{ font: 'var(--type-meta)', color: 'var(--ink-3)', marginTop: 8 }}>Noch keine Spieler. Leg unten den ersten an.</div>
         )}
         <div className="bp-pool">
-          {all.map((p) => {
+          {others.map((p) => {
             const inA = a.includes(p.id)
             const inB = b.includes(p.id)
             return (

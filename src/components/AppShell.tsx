@@ -5,6 +5,7 @@ import { useConvexAuth, useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import { NAV_TABS, tabOf } from '../lib/routes'
 import { SessionContext } from '../lib/session'
+import { GruschelBanner } from './GruschelBanner'
 import { UndoProvider } from './UndoToast'
 import { Loading } from './ui'
 
@@ -42,6 +43,7 @@ function SignedIn() {
     <SessionContext.Provider value={{ me, trip }}>
       <UndoProvider>
       <div className="app">
+        {!me.needsOnboarding && <GruschelBanner />}
         <Outlet />
       </div>
       {!me.needsOnboarding && (

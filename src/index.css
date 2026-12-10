@@ -3,9 +3,19 @@
 
 /* App-level base (from Herda App v4 DE). */
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+/* Native feel on phones: the page never grows wider than the screen (no sideways
+   panning, no having to zoom out), and no double-tap zoom. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow-x: hidden;
+  touch-action: manipulation;
+}
+@supports (overflow: clip) { html { overflow-x: clip; } }
 body {
   margin: 0;
+  width: 100%;
+  overflow-x: clip;
   background: var(--paper);
   font-family: var(--font-ui);
   color: var(--ink);
@@ -15,7 +25,23 @@ a { color: var(--terracotta-ink); }
 a:hover { color: var(--terracotta-deep); }
 button { font-family: inherit; }
 
+/* iOS zooms in on any field under 16px when it is focused and stays zoomed afterwards.
+   On touch devices every text field gets 16px (beats inline font styles too). */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select { font-size: 16px !important; }
+}
+/* Fields never push their row wider than the column; iOS date/time inputs have a wide intrinsic size. */
+input, textarea, select { max-width: 100%; min-width: 0; }
+input[type="date"], input[type="time"], input[type="datetime-local"] {
+  -webkit-appearance: none; appearance: none; width: 100%; min-height: 2.75em;
+}
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+img, video, canvas { max-width: 100%; }
+
 .app {
+  width: 100%;
   max-width: 480px;
   margin: 0 auto;
   min-height: 100dvh;
