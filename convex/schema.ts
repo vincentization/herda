@@ -252,6 +252,17 @@ export default defineSchema({
     .index("by_userId", ["userId"])
     .index("by_endpoint", ["endpoint"]),
 
+  // ---- Freunde: Gruscheln ----
+  // One poke from one person to another. `seenAt` is set once the recipient has
+  // dismissed it (or gruschelt back); until then the sender can't gruscheln again.
+  gruschels: defineTable({
+    fromId: v.id("users"),
+    toId: v.id("users"),
+    seenAt: v.optional(v.number()),
+  })
+    .index("by_toId_and_seenAt", ["toId", "seenAt"])
+    .index("by_fromId_and_toId", ["fromId", "toId"]),
+
   // Brötchen wish of one person for the Frühstück of one day (asked the evening before).
   // No document = not answered yet; count 0 = no Brötchen.
   rollOrders: defineTable({

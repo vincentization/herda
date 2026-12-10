@@ -1,4 +1,4 @@
-// Web-Push: devices subscribe here; the 20-Uhr Brötchen reminder (convex/pushNode.ts,
+// Web-Push: devices subscribe here for all notifications. E.g. the 20-Uhr Brötchen reminder (convex/pushNode.ts,
 // scheduled in convex/crons.ts) asks who still has to say how many Brötchen they want.
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
@@ -119,5 +119,18 @@ export const rollReminderTargets = internalQuery({
       }
     }
     return out;
+  },
+});
+
+/** All subscribed devices of one user (for Gruscheln). */
+export const userTargets = internalQuery({
+  args: { userId: v.id("users") },
+  returns: v.array(vTarget),
+  handler: async (ctx, { userId }) => {
+    const subs = await ctx.db
+      .query("pushSubscriptions")
+      .withIndex("by_userId", (q) => q.eq("userId", userId))
+      .take(10);
+    return subs.map((s) => ({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth }));
   },
 });

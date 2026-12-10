@@ -21,6 +21,7 @@ import NewTripPage from './pages/NewTripPage'
 import RecipesPage from './pages/RecipesPage'
 import SharepicPage from './pages/SharepicPage'
 import BeerpongPage from './pages/BeerpongPage'
+import FriendsPage from './pages/FriendsPage'
 // Profil
 import ProfilePage from './pages/ProfilePage'
 import ProfileEditPage from './pages/ProfileEditPage'
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="herde" element={<CrewPage />} />
         <Route path="galerie/*" element={<GalleryPage />} />
         <Route path="extras" element={<ExtrasPage />} />
+        <Route path="extras/freunde/*" element={<FriendsPage />} />
         <Route path="extras/rezepte/*" element={<RecipesPage />} />
         <Route path="extras/galerie/*" element={<LegacyGalleryRedirect />} />
         <Route path="extras/sharepic" element={<SharepicPage />} />
