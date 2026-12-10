@@ -8,7 +8,7 @@ import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { TripModuleLayout } from '../components/layouts'
-import { Avatar, Button, ButtonRow, Checkbox, Chip, ChipRow, ErrorText, Eyebrow, Field, Loading, Sheet, Slip, SlipHead, TextField } from '../components/ui'
+import { Avatar, Button, ButtonRow, Checkbox, Chip, ChipRow, ErrorText, Eyebrow, Field, Loading, NumberField, Sheet, Slip, SlipHead, TextField } from '../components/ui'
 import { dayShort, daysBetween, todayISO } from '../lib/dates'
 import { useSession, useTrip } from '../lib/session'
 
@@ -462,9 +462,9 @@ function MealSheet({ date, meal, plan, meId, onClose }: { date: string; meal: Me
             {plan.canManage && (
               <>
                 <TextField label="Uhrzeit" value={time} onChange={setTime} placeholder="19:00" />
-                <TextField label="Anzahl Köche" type="number" value={cooks} onChange={setCooks} />
+                <NumberField label="Anzahl Köche" value={cooks} onChange={setCooks} min={0} max={20} />
                 {meal.slot !== 'fruehstueck' && <Checkbox plain label="Küchendienst erforderlich" checked={dutyRequired} onChange={setDutyRequired} />}
-                {meal.slot !== 'fruehstueck' && dutyRequired && <TextField label="Anzahl Küchendienst-Hilfen" type="number" value={helpers} onChange={setHelpers} />}
+                {meal.slot !== 'fruehstueck' && dutyRequired && <NumberField label="Anzahl Küchendienst-Hilfen" value={helpers} onChange={setHelpers} min={1} max={20} />}
                 <Checkbox plain label="Verstecken (an diesem Tag keine gemeinsame Mahlzeit)" checked={hidden} onChange={setHidden} />
               </>
             )}

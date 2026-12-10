@@ -81,7 +81,7 @@ export default function TournamentView() {
       <div style={{ padding: '0 4px' }}>
         <div style={{ font: 'var(--type-display-m)' }}>{info.name}</div>
         <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)', marginTop: 4 }}>
-          {open ? `Läuft seit ${dateShort(info.createdAt)}` : `Beendet am ${dateShort(info.endedAt ?? info.createdAt)}`} · {matches.length}{' '}
+          {info.trip ? `${info.trip.name} · ` : ''}{open ? `Läuft seit ${dateShort(info.createdAt)}` : `Beendet am ${dateShort(info.endedAt ?? info.createdAt)}`} · {matches.length}{' '}
           {matches.length === 1 ? 'Spiel' : 'Spiele'}
         </div>
       </div>

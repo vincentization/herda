@@ -7,7 +7,7 @@ import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { TripModuleLayout } from '../components/layouts'
-import { Avatar, Button, ButtonRow, Chip, ErrorText, Eyebrow, Field, Input, Loading, Sheet, Slip, SlipHead, Stack, TextField, type Person } from '../components/ui'
+import { Avatar, Button, ButtonRow, Chip, ErrorText, Eyebrow, Field, Input, Loading, NumberField, Sheet, Slip, SlipHead, Stack, TextField, type Person } from '../components/ui'
 import { useSession, type ActiveTrip, type Me } from '../lib/session'
 import { quoted, useUndoDelete } from '../lib/undo'
 import { dayMonth } from '../lib/dates'
@@ -513,9 +513,7 @@ function CarForm({ trip, me, data, car, onDone, onDelete }: {
           }}
           placeholder="Zürich"
         />
-        <Field label="Sitze inkl. Fahrer">
-          <Input type="number" value={seats} onChange={setSeats} style={{ width: 90 }} />
-        </Field>
+        <NumberField label="Sitze inkl. Fahrer" value={seats} onChange={setSeats} min={2} max={9} />
         <Field label="Stauraum">
           <StorageSlider value={storage} onChange={setStorage} />
         </Field>

@@ -1,13 +1,15 @@
-// Beerpong: tournaments independent of trips. No fixed schedule: during an
+// Beerpong: tournaments, optionally assigned to a trip (its Mitreisende are then
+// offered as players). No fixed schedule: during an
 // open tournament anyone logs single results (who played, who won, how many
 // cups the winners had left). Ending the tournament crowns the leader;
 // everyone tied at the top wins together.
-// Players are a global name list (no accounts), reusable across tournaments.
+// Players are a global name list, reusable across tournaments; a player picked
+// as a Mitreisender is linked to that account (userId) so it is found again.
 import { ConvexError, v, type Infer } from "convex/values";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { requireUserId } from "./lib/access";
-import { colorFor, initialsOf } from "./lib/people";
+import { getMembership, requireUserId } from "./lib/access";
+import { colorFor, displayName, initialsOf } from "./lib/people";
 import { vColor } from "./schema";
 
 const CUPS = 6; // always 6 cups per side
@@ -56,6 +58,7 @@ const vTournamentInfo = v.object({
   name: v.string(),
   status: v.union(v.literal("open"), v.literal("done")),
   createdAt: v.number(),
+  trip: v.union(v.object({ id: v.id("trips"), name: v.string() }), v.null()),
   endedAt: v.union(v.number(), v.null()),
   champions: v.array(vPlayer), // several when tied at the top
   matches: v.number(),
@@ -214,11 +217,13 @@ async function infoOf(ctx: Ctx, t: Doc<"beerpongTournaments">, matchCount: numbe
   const ids = t.championIds ?? (t.championId ? [t.championId] : []);
   const players = await playersByIds(ctx, ids);
   const champions = ids.map((id) => players.get(id)!);
+  const trip = t.tripId ? await ctx.db.get("trips", t.tripId) : null;
   return {
     id: t._id,
     name: t.name,
     status: t.status,
     createdAt: t._creationTime,
+    trip: trip ? { id: trip._id, name: trip.name } : null,
     endedAt: t.endedAt ?? null,
     champions,
     matches: matchCount,
@@ -229,6 +234,34 @@ async function getTournament(ctx: MutationCtx, id: Id<"beerpongTournaments">) {
   const t = await ctx.db.get("beerpongTournaments", id);
   if (t === null) throw new ConvexError("Turnier nicht gefunden");
   return t;
+}
+
+/** Members of a trip who have not cancelled; empty unless the caller is a member too. */
+async function tripMembersOf(ctx: Ctx, tripId: Id<"trips">, viewer: Id<"users">) {
+  if ((await getMembership(ctx, tripId, viewer)) === null) return [];
+  const members = await ctx.db
+    .query("memberships")
+    .withIndex("by_tripId", (q) => q.eq("tripId", tripId))
+    .take(200);
+  const out = [];
+  for (const m of members) {
+    if (m.status === "abgesagt") continue;
+    const u = await ctx.db.get("users", m.userId);
+    if (u === null) continue;
+    const linked = await ctx.db
+      .query("beerpongPlayers")
+      .withIndex("by_userId", (q) => q.eq("userId", u._id))
+      .first();
+    const full = displayName(u);
+    out.push({
+      userId: u._id,
+      name: linked?.name ?? full.split(/\s+/)[0],
+      initials: initialsOf(full),
+      color: u.color ?? colorFor(u._id),
+      player: linked ? playerView(linked) : null,
+    });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
 
 // ---------------------------------------------------------------- players
@@ -256,6 +289,50 @@ export const addPlayer = mutation({
       .first();
     if (dup) return dup._id; // same name or double tap: reuse
     return await ctx.db.insert("beerpongPlayers", { name: clean, nameKey, games: 0, createdBy: userId });
+  },
+});
+
+/**
+ * The player for a Mitreisender of the tournament's trip: their linked player,
+ * else an unlinked player with their first name (from earlier rounds), else a new one.
+ */
+export const playerForMember = mutation({
+  args: { tournamentId: v.id("beerpongTournaments"), userId: v.id("users") },
+  returns: v.id("beerpongPlayers"),
+  handler: async (ctx, { tournamentId, userId: memberId }) => {
+    const userId = await requireUserId(ctx);
+    const t = await getTournament(ctx, tournamentId);
+    if (!t.tripId) throw new ConvexError("Turnier gehört zu keiner Reise");
+    if ((await getMembership(ctx, t.tripId, userId)) === null) throw new ConvexError("Du bist nicht Teil dieser Reise");
+    const membership = await getMembership(ctx, t.tripId, memberId);
+    const user = await ctx.db.get("users", memberId);
+    if (membership === null || user === null) throw new ConvexError("Nicht Teil dieser Reise");
+
+    const linked = await ctx.db
+      .query("beerpongPlayers")
+      .withIndex("by_userId", (q) => q.eq("userId", memberId))
+      .first();
+    if (linked) return linked._id;
+
+    const full = cleanName(displayName(user).slice(0, MAX_NAME));
+    const candidates = [full.split(" ")[0], full];
+    for (let i = 2; i < 10; i++) candidates.push(`${full} ${i}`);
+    for (const name of candidates) {
+      const nameKey = name.toLowerCase();
+      const dup = await ctx.db
+        .query("beerpongPlayers")
+        .withIndex("by_nameKey", (q) => q.eq("nameKey", nameKey))
+        .first();
+      if (dup === null) {
+        return await ctx.db.insert("beerpongPlayers", { name, nameKey, games: 0, createdBy: userId, userId: memberId });
+      }
+      if (dup.userId === undefined) {
+        // Same name played before without an account: that was them.
+        await ctx.db.patch("beerpongPlayers", dup._id, { userId: memberId });
+        return dup._id;
+      }
+    }
+    throw new ConvexError("Kein freier Name für diesen Spieler");
   },
 });
 
@@ -328,10 +405,21 @@ export const tournament = query({
       matches: v.array(vMatch),
       minGames: v.number(),
       stats: v.union(vStats, v.null()), // only for finished tournaments
+      // Mitreisende of the assigned trip (only shown to its members), with
+      // their linked player if they have one already.
+      tripMembers: v.array(
+        v.object({
+          userId: v.id("users"),
+          name: v.string(),
+          initials: v.string(),
+          color: vColor,
+          player: v.union(vPlayer, v.null()),
+        }),
+      ),
     }),
   ),
   handler: async (ctx, { tournamentId }) => {
-    await requireUserId(ctx);
+    const userId = await requireUserId(ctx);
     const id = ctx.db.normalizeId("beerpongTournaments", tournamentId);
     const t = id ? await ctx.db.get("beerpongTournaments", id) : null;
     if (t === null) return null;
@@ -353,22 +441,26 @@ export const tournament = query({
         .reverse(), // newest first
       minGames: MIN_GAMES,
       stats: t.status === "done" ? statsOf(docs, players) : null,
+      tripMembers: t.tripId ? await tripMembersOf(ctx, t.tripId, userId) : [],
     };
   },
 });
 
 export const startTournament = mutation({
-  args: { name: v.string() },
+  args: { name: v.string(), tripId: v.optional(v.id("trips")) },
   returns: v.id("beerpongTournaments"),
-  handler: async (ctx, { name }) => {
+  handler: async (ctx, { name, tripId }) => {
     const userId = await requireUserId(ctx);
+    if (tripId && (await getMembership(ctx, tripId, userId)) === null) {
+      throw new ConvexError("Du bist nicht Teil dieser Reise");
+    }
     const open = await openTournamentDoc(ctx);
     if (open) {
       // Double tap: the tournament just started is the same one.
       if (open.name === name.trim() && Date.now() - open._creationTime < 10_000) return open._id;
       throw new ConvexError("Es läuft schon ein Turnier. Beende es zuerst.");
     }
-    return await ctx.db.insert("beerpongTournaments", { name: cleanName(name), status: "open", createdBy: userId });
+    return await ctx.db.insert("beerpongTournaments", { name: cleanName(name), status: "open", createdBy: userId, tripId });
   },
 });
 

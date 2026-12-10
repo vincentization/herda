@@ -324,19 +324,24 @@ export default defineSchema({
     .index("by_photoId_and_userId", ["photoId", "userId"]),
 
   // ---- Beerpong (Agent: beerpong) ----
-  // Independent of trips. A global player list (names, no accounts) and
-  // tournaments without a fixed schedule: anyone logs single results
+  // A global player list (names; linked to an account once picked as a
+  // Mitreisender) and tournaments, optionally assigned to a trip, with
+  // no fixed schedule: anyone logs single results
   // (1v1 or 2v2, always 6 cups per side) until the tournament is ended.
   beerpongPlayers: defineTable({
     name: v.string(),
     nameKey: v.string(), // lowercased name, for the duplicate check
     games: v.number(), // results this player appears in (all tournaments)
     createdBy: v.id("users"),
-  }).index("by_nameKey", ["nameKey"]),
+    userId: v.optional(v.id("users")), // set when picked as a Mitreisender of a trip
+  })
+    .index("by_nameKey", ["nameKey"])
+    .index("by_userId", ["userId"]),
   beerpongTournaments: defineTable({
     name: v.string(),
     status: v.union(v.literal("open"), v.literal("done")),
     createdBy: v.id("users"),
+    tripId: v.optional(v.id("trips")), // optional: its Mitreisende are offered as players
     endedAt: v.optional(v.number()),
     // Set when ended: everyone tied at the top of the standings.
     championIds: v.optional(v.array(v.id("beerpongPlayers"))),
