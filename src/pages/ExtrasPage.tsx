@@ -1,4 +1,4 @@
-// EXTRAS (design: "Herda App v4 DE" → EXTRAS): Rezepte, Sharepic, Beerpong, Admin. (Galerie is a trip module.)
+// EXTRAS (design: "Herda App v4 DE" → EXTRAS): Rezepte, Sharepic, Beerpong-Ergebnisse, Admin. (Galerie is a trip module.)
 import { useNavigate } from 'react-router'
 import { TopBar } from '../components/layouts'
 import { Chip, Slip, Stack } from '../components/ui'
@@ -7,7 +7,7 @@ import { useSession } from '../lib/session'
 const EXTRAS: Array<{ path: string; title: string; sub: string; chip?: string; needsTrip?: boolean }> = [
   { path: '/extras/rezepte', title: 'Herdenrezepte', sub: 'Gruppenrezepte, direkt in die Einkaufsliste' },
   { path: '/extras/sharepic', title: 'Sharepic', sub: 'Urlaubsfoto mit Ort, Zeitraum & Spruch', chip: 'Neu' },
-  { path: '/extras/beerpong', title: 'Beerpong', sub: 'Turniere, Ergebnisse, Rangliste' },
+  { path: '/extras/beerpong', title: 'Beerpong-Ergebnisse', sub: 'Turniere, Ergebnisse, Rangliste' },
 ]
 
 export default function ExtrasPage() {
