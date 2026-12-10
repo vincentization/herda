@@ -1,0 +1,94 @@
+/* Beerpong (Extras → Beerpong). Owned by the beerpong feature. */
+
+.bp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bp-winner-pick {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; padding: 16px;
+  border: var(--border); border-radius: var(--radius-card); background: var(--paper-raised); box-shadow: var(--shadow-s);
+  cursor: pointer; font: inherit; color: var(--ink);
+}
+.bp-winner-pick--on { background: var(--terracotta-tint); border-color: var(--terracotta); box-shadow: 3px 3px 0 var(--terracotta); }
+.bp-dot { width: 28px; height: 28px; border-radius: 50%; border: 1.5px dashed var(--ink-3); flex: none; }
+
+/* ---- Results ---- */
+.bp-result { display: flex; align-items: center; gap: 12px; }
+.bp-result__teams { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.bp-result__score { display: flex; flex-direction: column; gap: 8px; font: 400 22px/28px var(--font-display); text-align: right; }
+
+/* ---- Enter result ---- */
+.bp-teams { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; margin-top: 12px; align-items: start; }
+.bp-teams > div:not(.bp-teams__vs) { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bp-teams__vs { font: 400 18px var(--font-display); color: var(--ink-3); align-self: center; padding-top: 18px; }
+.bp-slot {
+  display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 10px; font: 500 14px var(--font-ui); color: var(--ink);
+  border: 1.5px dashed var(--ink-3); border-radius: var(--radius-input); background: transparent; cursor: pointer; text-align: left; min-width: 0;
+}
+.bp-slot span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-slot--filled { border-style: solid; border-color: var(--ink); background: var(--paper-raised); }
+.bp-slot--active { border-color: var(--terracotta); box-shadow: 3px 3px 0 var(--terracotta); }
+.bp-pool { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.bp-pool__p {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 5px; min-height: 40px; font: 500 14px var(--font-ui); color: var(--ink);
+  border: var(--border); border-radius: var(--radius-pill); background: var(--paper-raised); cursor: pointer;
+}
+.bp-pool__p--on { background: var(--terracotta-tint); }
+.bp-pool__tag { font: 700 11px var(--font-ui); background: var(--ink); color: var(--paper-raised); border-radius: var(--radius-pill); padding: 2px 6px; }
+
+/* ---- Players ---- */
+.bp-people { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 12px; }
+.bp-people__p { display: inline-flex; align-items: center; gap: 6px; font: var(--type-body-s); }
+
+/* ---- Leaderboard ---- */
+.bp-board { display: flex; flex-direction: column; }
+.bp-board__row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--paper-sunk); }
+.bp-board__row:last-child { border-bottom: 0; }
+.bp-board__row--dim { opacity: .55; }
+.bp-board__row--top .bp-board__rank { background: var(--mustard); }
+.bp-board__rank {
+  width: 24px; height: 24px; border-radius: 50%; border: var(--border); display: grid; place-items: center;
+  font: 600 11px var(--font-ui); flex: none; background: var(--paper-raised);
+}
+.bp-board__main { flex: 1; min-width: 0; }
+.bp-board__name { font: 600 15px var(--font-ui); display: flex; align-items: center; gap: 6px; }
+.bp-board__meta { font: var(--type-caption); color: var(--ink-2); margin-top: 2px; }
+.bp-board__rating { font: 400 22px/1 var(--font-display); text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.bp-board__rating small { font: 600 10px var(--font-ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: .08em; }
+
+/* ---- Podium & round stats ---- */
+.bp-podium { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 8px; margin-top: 16px; }
+.bp-podium__col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; text-align: center; }
+.bp-podium__names { font: 600 13px var(--font-ui); overflow-wrap: anywhere; }
+.bp-podium__meta { font: var(--type-caption); color: var(--ink-3); }
+.bp-podium__step {
+  width: 100%; border: var(--border); border-bottom: 0; border-radius: 10px 10px 0 0; box-shadow: var(--shadow-xs);
+  display: grid; place-items: center; font: 400 28px/1 var(--font-display);
+}
+.bp-podium__step--1 { height: 96px; background: var(--mustard); }
+.bp-podium__step--2 { height: 68px; background: var(--paper-sunk); }
+.bp-podium__step--3 { height: 48px; background: var(--terracotta-tint); }
+.bp-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.bp-stat { background: var(--paper-sunk); border-radius: var(--radius-input); padding: 10px 12px; min-width: 0; }
+.bp-stat__label { font: 600 10px var(--font-ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: .08em; }
+.bp-stat__value { font: 400 22px/1.2 var(--font-display); margin-top: 4px; }
+.bp-stat__who { font: var(--type-caption); color: var(--ink-2); margin-top: 2px; overflow-wrap: anywhere; }
+
+/* ---- Celebration ---- */
+.bp-celebrate {
+  position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px;
+  background: rgba(244, 238, 226, .82); animation: bp-fade 200ms var(--ease);
+}
+.bp-celebrate__card {
+  display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 320px;
+  animation: bp-bounce 600ms cubic-bezier(.3, 1.6, .5, 1);
+}
+.bp-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.bp-confetti span {
+  position: absolute; top: -20px; width: 9px; height: 14px; border: 1px solid var(--ink); border-radius: 2px;
+  animation-name: bp-fall; animation-timing-function: linear; animation-iteration-count: 2;
+}
+@keyframes bp-fall { to { top: 105%; transform: rotate(540deg) translateX(30px); } }
+@keyframes bp-fade { from { opacity: 0; } }
+@keyframes bp-bounce { 0% { transform: scale(.6) rotate(-4deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .bp-confetti { display: none; }
+  .bp-celebrate, .bp-celebrate__card { animation: none; }
+}

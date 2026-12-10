@@ -1,10 +1,11 @@
 // REISE · ÜBERSICHT (design: Herda App v4 DE) + "Reise wechseln" sheet.
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import { TopBar } from '../components/layouts'
 import { TripSwitcher } from '../components/TripSwitcher'
+import { RollsSheet } from '../components/RollsSheet'
 import { AvatarStack, Button, ButtonLink, Chip, Eyebrow, Grid2, Loading, ProgressBar, SeatRow, Slip, SlipHead, Stack, Stamp } from '../components/ui'
 import { dateRange, dayShort, daysBetween, daysUntil, monthYear, phaseOf, todayISO } from '../lib/dates'
 import { useSession, type ActiveTrip, type Me } from '../lib/session'
@@ -57,6 +58,9 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
   const trips = useQuery(api.trips.mine)
   const setActive = useMutation(api.trips.setActive)
   const [switcher, setSwitcher] = useState(false)
+  // The 20-Uhr notification links to /?broetchen and opens the question right away.
+  const [params] = useSearchParams()
+  const [rollsOpen, setRollsOpen] = useState(() => params.has('broetchen'))
 
   const phase = phaseOf(trip)
   const isPast = phase === 'past'
@@ -85,21 +89,20 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
   const nameOf = (p: { id: string; name: string }) => (p.id === me.id ? 'Du' : p.name)
 
   // ---- Braucht dich ----
-  const needs: Array<{ label: string; to: string }> = []
+  const needs: Array<{ key: string; label: string; open: () => void }> = []
   if (data && !isPast) {
-    if (data.needs.bed) needs.push({ label: 'Bett wählen', to: '/unterkunft' })
-    if (mods.groceries && data.needs.unclaimedGroceries > 0) {
-      const n = data.needs.unclaimedGroceries
-      needs.push({ label: `${n} ${n === 1 ? 'Einkauf' : 'Einkäufe'} übernehmen`, to: '/einkauf' })
-    }
-    if (mods.packing && data.needs.openGroupItem) needs.push({ label: `${data.needs.openGroupItem}?`, to: '/packliste' })
+    if (data.needs.bed) needs.push({ key: 'bed', label: 'Bett wählen', open: () => navigate('/unterkunft') })
+    if (mods.packing && data.needs.openGroupItem) needs.push({ key: 'bring', label: `${data.needs.openGroupItem}?`, open: () => navigate('/mitbringen') })
+    // Brötchen for tomorrow's Frühstück (also asked by notification at 20 Uhr).
+    if (mods.roster && data.needs.rollsFor) needs.unshift({ key: 'rolls', label: 'Brötchen für morgen?', open: () => setRollsOpen(true) })
   }
 
-  // Design: "Du kochst Mo · Abwasch Do" — first shift as a sentence, the next as a noun; two at most so it fits one line.
-  const FIRST_SHIFT = { Kochen: (d: string) => `Du kochst ${d}`, Abwasch: (d: string) => `Du spülst ${d}`, Aufräumen: (d: string) => `Du räumst ${d} auf` }
+  // Design: "Du kochst Mo · Küchendienst Do" — first shift as a sentence, the next as a noun; two at most so it fits one line.
+  const FIRST_SHIFT = { koch: (d: string) => `Du kochst ${d}`, dienst: (d: string) => `Küchendienst ${d}` }
+  const SHIFT_NOUN = { koch: 'Kochen', dienst: 'Küchendienst' }
   const shiftsMeta = data?.roster.myShifts
     .slice(0, 2)
-    .map((s, i) => (i === 0 ? FIRST_SHIFT[s.kind](weekday(s.date)) : `${s.kind} ${weekday(s.date)}`))
+    .map((s, i) => (i === 0 ? FIRST_SHIFT[s.role](weekday(s.date)) : `${SHIFT_NOUN[s.role]} ${weekday(s.date)}`))
     .join(' · ')
 
   const stayLine = data ? [data.stay.rooms > 0 ? `${data.stay.rooms} Zimmer` : null, data.stay.checkIn ? `ab ${data.stay.checkIn}` : null].filter(Boolean).join(' · ') : ''
@@ -149,7 +152,7 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
               <Eyebrow alert>Braucht dich · {needs.length}</Eyebrow>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
                 {needs.map((n, i) => (
-                  <Chip key={n.to} tone={i === 0 ? 'accent' : 'default'} onClick={() => navigate(n.to)}>
+                  <Chip key={n.key} tone={i === 0 ? 'accent' : 'default'} onClick={n.open}>
                     {n.label}
                   </Chip>
                 ))}
@@ -184,7 +187,7 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
             {(mods.groceries || mods.packing) && (
               <Grid2>
                 {mods.groceries && <CountTile title="Einkauf" done={data.groceries.done} total={data.groceries.total} onClick={() => navigate('/einkauf')} />}
-                {mods.packing && <CountTile title="Packliste" done={data.packing.done} total={data.packing.total} onClick={() => navigate('/packliste')} />}
+                {mods.packing && <CountTile title="Wer bringt was" done={data.packing.done} total={data.packing.total} onClick={() => navigate('/mitbringen')} />}
               </Grid2>
             )}
 
@@ -226,6 +229,28 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
               </Grid2>
             )}
 
+            {mods.gallery && (
+              <Slip onClick={() => navigate('/galerie')}>
+                <SlipHead
+                  title="Galerie"
+                  meta={
+                    data.gallery.total === 0
+                      ? isPast
+                        ? 'Keine Fotos geteilt'
+                        : 'Noch keine Fotos. Lade die ersten hoch.'
+                      : `${data.gallery.total}${data.gallery.capped ? '+' : ''} ${data.gallery.total === 1 ? 'Foto' : 'Fotos'}`
+                  }
+                />
+                {data.gallery.preview.length > 0 && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginTop: 12 }}>
+                    {data.gallery.preview.map((url) => (
+                      <img key={url} src={url} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 6, display: 'block' }} />
+                    ))}
+                  </div>
+                )}
+              </Slip>
+            )}
+
             {trip.splidUrl &&
               (during ? (
                 <Slip style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, boxShadow: 'var(--shadow-xs)' }}>
@@ -250,6 +275,7 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
       )}
 
       {switcher && <TripSwitcher activeId={trip.id} onClose={() => setSwitcher(false)} />}
+      {rollsOpen && data?.needs.rollsFor && <RollsSheet tripId={trip.id} date={data.needs.rollsFor} onClose={() => setRollsOpen(false)} />}
     </>
   )
 }

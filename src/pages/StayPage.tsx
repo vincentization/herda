@@ -7,10 +7,18 @@ import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { TripModuleLayout } from '../components/layouts'
-import { Button, ButtonLink, ButtonRow, ErrorText, Eyebrow, Field, Grid2, InfoRow, Input, Loading, Placeholder, SeatRow, Slip, SlipHead, Stack, TextField } from '../components/ui'
+import { Button, ButtonLink, ButtonRow, ErrorText, Eyebrow, Field, Grid2, InfoRow, Input, Loading, Placeholder, SeatRow, Segmented, Slip, SlipHead, Stack, TextField } from '../components/ui'
 import { useIsOrga, useSession, type ActiveTrip } from '../lib/session'
+import { quoted, useUndoDelete } from '../lib/undo'
 
 type StayData = FunctionReturnType<typeof api.stay.get>
+type Linen = StayData['stay']['towels']
+
+const LINEN_OPTIONS: Array<{ value: Linen; label: string }> = [
+  { value: null, label: 'Unklar' },
+  { value: 'provided', label: 'Vorhanden' },
+  { value: 'bring', label: 'Mitbringen' },
+]
 
 const errorText = (err: unknown) => (err instanceof ConvexError ? String(err.data) : 'Das hat nicht geklappt.')
 
@@ -21,7 +29,9 @@ export default function StayPage() {
 }
 
 function Stay({ trip }: { trip: NonNullable<ActiveTrip> }) {
-  const data = useQuery(api.stay.get, { tripId: trip.id })
+  const raw = useQuery(api.stay.get, { tripId: trip.id })
+  const { isHidden } = useUndoDelete()
+  const data = raw && { ...raw, rooms: raw.rooms.filter((r) => !isHidden(r.id)) }
   const isOrga = useIsOrga()
   const [editing, setEditing] = useState(false)
   const canEdit = isOrga && !trip.archived
@@ -52,7 +62,8 @@ function StayView({ data, readOnly, onEdit }: { data: StayData; readOnly: boolea
     ] as Array<[string, string | null]>
   ).filter((r): r is [string, string] => !!r[1])
   const myRoom = data.rooms.find((r) => r.id === data.myRoomId)
-  const empty = !s.address && !s.checkIn && !s.checkOut && info.length === 0 && data.rooms.length === 0 && s.houseRules.length === 0
+  const empty = !s.address && !s.checkIn && !s.checkOut && info.length === 0 && data.rooms.length === 0 && s.houseRules.length === 0 && !s.towels && !s.bedding
+  const linen = ([['Handtücher', s.towels], ['Bettwäsche', s.bedding]] as Array<[string, Linen]>).filter((r): r is [string, NonNullable<Linen>] => !!r[1])
 
   const take = async (roomId: Id<'rooms'>) => {
     setError('')
@@ -96,6 +107,18 @@ function StayView({ data, readOnly, onEdit }: { data: StayData; readOnly: boolea
               <div style={{ font: 'var(--type-display-s)', marginTop: 6 }}>{s.checkOut}</div>
             </Slip>
           )}
+        </Grid2>
+      )}
+      {linen.length > 0 && (
+        <Grid2>
+          {linen.map(([label, value]) => (
+            <Slip key={label} style={{ padding: 14 }}>
+              <Eyebrow alert={value === 'bring'}>{label}</Eyebrow>
+              <div style={{ font: 'var(--type-display-s)', marginTop: 6, color: value === 'bring' ? 'var(--terracotta-ink)' : undefined }}>
+                {value === 'bring' ? 'Selber mitbringen' : 'Vorhanden'}
+              </div>
+            </Slip>
+          ))}
         </Grid2>
       )}
       {info.length > 0 && (
@@ -163,6 +186,8 @@ function StayEdit({ tripId, data, onDone }: { tripId: Id<'trips'>; data: StayDat
     host: s.host ?? '',
   })
   const [rules, setRules] = useState(s.houseRules.join('\n'))
+  const [towels, setTowels] = useState<Linen>(s.towels)
+  const [bedding, setBedding] = useState<Linen>(s.bedding)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const set = (k: keyof typeof f) => (value: string) => setF((prev) => ({ ...prev, [k]: value }))
@@ -172,7 +197,7 @@ function StayEdit({ tripId, data, onDone }: { tripId: Id<'trips'>; data: StayDat
     setSaving(true)
     setError('')
     try {
-      await update({ tripId, ...f, houseRules: rules.split('\n').map((r) => r.trim()).filter(Boolean) })
+      await update({ tripId, ...f, towels, bedding, houseRules: rules.split('\n').map((r) => r.trim()).filter(Boolean) })
       onDone()
     } catch (err) {
       setError(errorText(err))
@@ -192,6 +217,8 @@ function StayEdit({ tripId, data, onDone }: { tripId: Id<'trips'>; data: StayDat
             <TextField label="Check-in" value={f.checkIn} onChange={set('checkIn')} placeholder="Sa 16:00" />
             <TextField label="Check-out" value={f.checkOut} onChange={set('checkOut')} placeholder="Sa 10:00" />
           </Grid2>
+          <LinenField label="Handtücher" value={towels} onChange={setTowels} />
+          <LinenField label="Bettwäsche" value={bedding} onChange={setBedding} />
           <TextField label="WLAN" value={f.wifiName} onChange={set('wifiName')} />
           <TextField label="Passwort" value={f.wifiPassword} onChange={set('wifiPassword')} />
           <TextField label="Schlüsselbox" value={f.keybox} onChange={set('keybox')} />
@@ -215,6 +242,15 @@ function StayEdit({ tripId, data, onDone }: { tripId: Id<'trips'>; data: StayDat
   )
 }
 
+function LinenField({ label, value, onChange }: { label: string; value: Linen; onChange: (v: Linen) => void }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+      <span style={{ font: '600 12px var(--font-ui)', color: 'var(--ink-2)' }}>{label}</span>
+      <Segmented label={label} options={LINEN_OPTIONS} value={value} onChange={onChange} />
+    </div>
+  )
+}
+
 function RoomsEdit({ tripId, rooms }: { tripId: Id<'trips'>; rooms: StayData['rooms'] }) {
   const addRoom = useMutation(api.stay.addRoom)
   const removeRoom = useMutation(api.stay.removeRoom)
@@ -222,6 +258,7 @@ function RoomsEdit({ tripId, rooms }: { tripId: Id<'trips'>; rooms: StayData['ro
   const [beds, setBeds] = useState('')
   const [capacity, setCapacity] = useState('2')
   const [error, setError] = useState('')
+  const { remove: undoable } = useUndoDelete()
 
   const add = async (e: FormEvent) => {
     e.preventDefault()
@@ -236,14 +273,8 @@ function RoomsEdit({ tripId, rooms }: { tripId: Id<'trips'>; rooms: StayData['ro
     }
   }
 
-  const remove = async (roomId: Id<'rooms'>) => {
-    setError('')
-    try {
-      await removeRoom({ roomId })
-    } catch (err) {
-      setError(errorText(err))
-    }
-  }
+  const remove = (room: StayData['rooms'][number]) =>
+    undoable({ message: `Zimmer ${quoted(room.name)} gelöscht`, hide: room.id, commit: () => removeRoom({ roomId: room.id }) })
 
   return (
     <Slip tape="sage">
@@ -258,7 +289,7 @@ function RoomsEdit({ tripId, rooms }: { tripId: Id<'trips'>; rooms: StayData['ro
                   {[r.beds, `${r.capacity} ${r.capacity === 1 ? 'Platz' : 'Plätze'}`].filter(Boolean).join(' · ')}
                 </div>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => void remove(r.id)}>
+              <Button variant="ghost" size="sm" onClick={() => remove(r)}>
                 Entfernen
               </Button>
             </div>

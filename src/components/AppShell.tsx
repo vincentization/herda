@@ -5,6 +5,7 @@ import { useConvexAuth, useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import { NAV_TABS, tabOf } from '../lib/routes'
 import { SessionContext } from '../lib/session'
+import { UndoProvider } from './UndoToast'
 import { Loading } from './ui'
 
 export function AppShell() {
@@ -39,6 +40,7 @@ function SignedIn() {
   const current = tabOf(pathname)
   return (
     <SessionContext.Provider value={{ me, trip }}>
+      <UndoProvider>
       <div className="app">
         <Outlet />
       </div>
@@ -51,6 +53,7 @@ function SignedIn() {
           ))}
         </nav>
       )}
+      </UndoProvider>
     </SessionContext.Provider>
   )
 }

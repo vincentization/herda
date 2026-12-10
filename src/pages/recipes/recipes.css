@@ -1,0 +1,175 @@
+/* Rezepte (recipes agent). Builds on the hd-* tokens; nothing global. */
+
+.rc-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+.rc-stepper button {
+  all: unset;
+  cursor: pointer;
+  width: 36px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 18px/1 var(--font-ui);
+  color: var(--ink);
+}
+.rc-stepper button:disabled {
+  cursor: default;
+  color: var(--ink-3);
+  opacity: 0.5;
+}
+.rc-stepper button:focus-visible {
+  background: var(--terracotta-tint);
+}
+.rc-stepper__value {
+  min-width: 74px;
+  text-align: center;
+  font: 600 13px/1 var(--font-ui);
+  border-left: var(--border);
+  border-right: var(--border);
+  padding: 10px 6px;
+}
+
+.rc-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rc-card__body {
+  flex: 1;
+  min-width: 0;
+}
+.rc-card__title {
+  font: var(--type-display-s);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-card__meta {
+  font: var(--type-caption);
+  color: var(--ink-2);
+  margin-top: 4px;
+}
+
+.rc-ingredients {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rc-ingredients li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--paper-sunk);
+  font: var(--type-body-s);
+}
+.rc-ingredients li:last-child {
+  border-bottom: 0;
+}
+.rc-amount {
+  flex: none;
+  min-width: 72px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rc-group-label {
+  font: var(--type-eyebrow);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-top: 12px;
+}
+
+.rc-steps {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  counter-reset: rc-step;
+}
+.rc-steps li {
+  display: flex;
+  gap: 12px;
+  font: var(--type-body-s);
+  color: var(--ink);
+  counter-increment: rc-step;
+}
+.rc-steps li::before {
+  content: counter(rc-step);
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: var(--border);
+  background: var(--mustard);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 12px/1 var(--font-ui);
+}
+
+.rc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px 62px 28px;
+  gap: 6px;
+  align-items: center;
+}
+.rc-row .hd-input {
+  padding: 9px 10px;
+  width: 100%;
+}
+.rc-row--group {
+  grid-template-columns: minmax(0, 1fr) 28px;
+}
+.rc-step-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 28px;
+  gap: 6px;
+  align-items: start;
+}
+.rc-step-row span {
+  font: 600 13px/38px var(--font-ui);
+  color: var(--ink-3);
+  text-align: center;
+}
+.rc-textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 42px;
+  font: var(--type-body-s);
+  font-family: var(--font-ui);
+}
+.rc-x {
+  all: unset;
+  cursor: pointer;
+  width: 28px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-3);
+  font: 500 18px/1 var(--font-ui);
+}
+.rc-hint {
+  font: var(--type-meta);
+  color: var(--ink-2);
+}
+.rc-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+}

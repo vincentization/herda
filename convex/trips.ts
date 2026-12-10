@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { currentUser, getMembership, requireUserId } from "./lib/access";
-import { vModules } from "./schema";
+import { vModulesOut } from "./schema";
 
 const vTripSummary = v.object({
   id: v.id("trips"),
@@ -12,7 +12,7 @@ const vTripSummary = v.object({
   joinCode: v.string(),
   splidUrl: v.union(v.string(), v.null()),
   archived: v.boolean(),
-  modules: vModules,
+  modules: vModulesOut,
   stayName: v.union(v.string(), v.null()),
   role: v.union(v.literal("orga"), v.literal("member")),
 });
@@ -52,7 +52,7 @@ export const active = query({
       joinCode: trip.joinCode,
       splidUrl: trip.splidUrl ?? null,
       archived: trip.archived,
-      modules: trip.modules,
+      modules: { ...trip.modules, gallery: trip.modules.gallery ?? true },
       stayName: trip.stay?.name ?? null,
       role: membership.role,
     };

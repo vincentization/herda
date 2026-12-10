@@ -3,6 +3,7 @@ import { components } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import { currentUser, requireUserId } from "./lib/access";
+import { mergePlaceholder } from "./lib/placeholders";
 import { colorFor, displayName, initialsOf } from "./lib/people";
 import { vColor } from "./schema";
 
@@ -96,6 +97,8 @@ async function syncUser(ctx: MutationCtx, userId: Id<"users">) {
     .take(50);
   let activeTripId = user.activeTripId;
   for (const inv of pending) {
+    // Take over the stand-in's place (seat, bed, duties …) before anything else.
+    if (inv.userId) await mergePlaceholder(ctx, inv.tripId, inv.userId, userId);
     const existing = await ctx.db
       .query("memberships")
       .withIndex("by_tripId_and_userId", (q) => q.eq("tripId", inv.tripId).eq("userId", userId))
@@ -103,7 +106,7 @@ async function syncUser(ctx: MutationCtx, userId: Id<"users">) {
     if (!existing) {
       await ctx.db.insert("memberships", { tripId: inv.tripId, userId, role: "member", status: "dabei" });
     }
-    await ctx.db.patch("invitations", inv._id, { status: "accepted" });
+    await ctx.db.patch("invitations", inv._id, { status: "accepted", userId: undefined });
     activeTripId = activeTripId ?? inv.tripId;
   }
   if (activeTripId !== user.activeTripId) await ctx.db.patch("users", userId, { activeTripId });

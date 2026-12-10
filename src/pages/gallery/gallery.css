@@ -1,0 +1,156 @@
+/* Foto-Galerie — owned by the gallery feature. */
+
+.gal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 14px 16px 0;
+}
+.gal-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--paper-sunk);
+  cursor: pointer;
+  display: block;
+  width: 100%;
+}
+.gal-tile:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
+.gal-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.gal-tile__likes {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  font: 600 11px/1 var(--font-ui);
+  color: var(--ink);
+  background: var(--paper-raised);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-pill);
+  padding: 3px 6px;
+}
+.gal-tile--pending { cursor: default; }
+.gal-tile__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 6px;
+  background: rgba(244, 238, 226, 0.55);
+  font: var(--type-caption);
+  color: var(--ink);
+}
+.gal-tile__overlay--error { background: rgba(251, 230, 214, 0.9); color: var(--terracotta-deep); justify-content: space-between; }
+.gal-tile__dismiss {
+  align-self: flex-end;
+  border: 0;
+  background: none;
+  font: 600 16px/1 var(--font-ui);
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.gal-sentinel { height: 1px; }
+
+/* ---------- Lightbox ---------- */
+.gal-lb {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #1f1b16;
+  color: var(--paper-raised);
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.gal-lb__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  font: var(--type-meta);
+}
+.gal-lb__iconbtn {
+  border: 1.5px solid var(--paper-raised);
+  background: transparent;
+  color: var(--paper-raised);
+  border-radius: var(--radius-pill);
+  min-width: 38px;
+  height: 38px;
+  padding: 0 12px;
+  font: var(--type-button);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.gal-lb__iconbtn:focus-visible { outline: 2px solid var(--mustard); outline-offset: 2px; }
+.gal-lb__iconbtn[aria-pressed="true"] { background: var(--terracotta); border-color: var(--terracotta); }
+.gal-lb__iconbtn:disabled { opacity: 0.4; cursor: default; }
+.gal-lb__stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.gal-lb__img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+.gal-lb__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--paper-raised);
+  background: rgba(31, 27, 22, 0.5);
+  color: var(--paper-raised);
+  font: 600 18px/1 var(--font-ui);
+  cursor: pointer;
+}
+.gal-lb__nav--prev { left: 10px; }
+.gal-lb__nav--next { right: 10px; }
+@media (hover: none) { .gal-lb__nav { display: none; } }
+.gal-lb__panel {
+  background: var(--paper);
+  color: var(--ink);
+  border-top: 1.5px solid var(--ink);
+  border-radius: 20px 20px 0 0;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  margin-bottom: calc(-1 * env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(480px, 100%);
+  align-self: center;
+}
+.gal-lb__who { display: flex; align-items: center; gap: 10px; font: var(--type-meta); color: var(--ink-2); }
+.gal-lb__caption { font: var(--type-body-s); color: var(--ink); text-wrap: pretty; overflow-wrap: anywhere; }
+.gal-lb__caption--empty { color: var(--ink-3); }
+.gal-lb__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.gal-heart[aria-pressed="true"] { background: var(--terracotta-tint); color: var(--terracotta-deep); }

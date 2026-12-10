@@ -23,6 +23,12 @@ export function dayShort(iso: string): string {
   return `${WD[d.getDay()]} ${d.getDate()}.`
 }
 
+/** "Sa 19. Dez" */
+export function dayMonth(iso: string): string {
+  const d = parseISO(iso)
+  return `${WD[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`
+}
+
 /** "Sa 19. – Sa 26. Dez" */
 export function dateRange(start: string, end: string): string {
   const s = parseISO(start)
