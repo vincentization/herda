@@ -3,8 +3,10 @@ import type { Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { requireMember, requireOrga, requireWritableMember } from "./lib/access";
 import { peopleByIds, vPerson, type Person } from "./lib/people";
+import { vLinen } from "./schema";
 
 const nullableString = v.union(v.string(), v.null());
+const nullableLinen = v.union(vLinen, v.null());
 
 /** Trim; empty → undefined. Throws when too long. */
 function clean(value: string, max: number, label: string): string | undefined {
@@ -35,6 +37,8 @@ export const get = query({
       keybox: nullableString,
       host: nullableString,
       houseRules: v.array(v.string()),
+      towels: nullableLinen,
+      bedding: nullableLinen,
     }),
     rooms: v.array(
       v.object({
@@ -84,6 +88,8 @@ export const get = query({
         keybox: s.keybox ?? null,
         host: s.host ?? null,
         houseRules: s.houseRules ?? [],
+        towels: s.towels ?? null,
+        bedding: s.bedding ?? null,
       },
       rooms,
       myRoomId,
@@ -126,6 +132,8 @@ export const update = mutation({
     keybox: v.string(),
     host: v.string(),
     houseRules: v.array(v.string()),
+    towels: nullableLinen,
+    bedding: nullableLinen,
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -144,6 +152,8 @@ export const update = mutation({
         keybox: clean(args.keybox, 120, "Schlüsselbox"),
         host: clean(args.host, 120, "Gastgeber"),
         houseRules: houseRules.length ? houseRules : undefined,
+        towels: args.towels ?? undefined,
+        bedding: args.bedding ?? undefined,
       },
     });
     return null;

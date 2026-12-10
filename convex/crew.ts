@@ -2,9 +2,9 @@ import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import { requireMember } from "./lib/access";
-import { peopleByIds, vPerson } from "./lib/people";
+import { invitationName, peopleByIds, vPerson } from "./lib/people";
 
-/** Die Herde: everyone who is dabei or vielleicht, with their car, bed and tag. */
+/** Die Herde: everyone who is dabei or vielleicht (car, bed, tag), invited people who have not registered yet included. */
 export const list = query({
   args: { tripId: v.id("trips") },
   returns: v.object({
@@ -20,6 +20,8 @@ export const list = query({
         car: v.union(v.string(), v.null()),
         room: v.union(v.string(), v.null()),
         tag: v.union(v.literal("Orga"), v.literal("Fährt"), v.null()),
+        // Set while the person is invited but not registered yet.
+        invitation: v.union(v.null(), v.object({ id: v.id("invitations"), name: v.string(), email: v.string() })),
       }),
     ),
   }),
@@ -38,7 +40,7 @@ export const list = query({
       .withIndex("by_tripId", (q) => q.eq("tripId", tripId))
       .take(50);
     for (const car of cars) {
-      driving.set(car.driverId, car.name);
+      if (car.driverId) driving.set(car.driverId, car.name);
       const seats = await ctx.db
         .query("carSeats")
         .withIndex("by_carId", (q) => q.eq("carId", car._id))
@@ -60,6 +62,16 @@ export const list = query({
       for (const b of beds) roomOf.set(b.userId, room.name);
     }
 
+    // Open invitations by their stand-in user.
+    const invitationOf = new Map<Id<"users">, { id: Id<"invitations">; name: string; email: string }>();
+    const invitations = await ctx.db
+      .query("invitations")
+      .withIndex("by_tripId", (q) => q.eq("tripId", tripId))
+      .take(200);
+    for (const i of invitations) {
+      if (i.status === "pending" && i.userId) invitationOf.set(i.userId, { id: i._id, name: invitationName(i), email: i.email });
+    }
+
     const visible = ms.filter((m) => m.status !== "abgesagt");
     const people = await peopleByIds(
       ctx,
@@ -79,6 +91,7 @@ export const list = query({
         car: drives ?? seated.get(m.userId) ?? null,
         room: roomOf.get(m.userId) ?? null,
         tag: m.role === "orga" ? ("Orga" as const) : drives ? ("Fährt" as const) : null,
+        invitation: invitationOf.get(m.userId) ?? null,
       });
     }
     members.sort(

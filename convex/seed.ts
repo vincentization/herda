@@ -13,6 +13,7 @@ const PEOPLE: Array<[string, string]> = [
 ];
 
 const DAYS = ["2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"];
+// Frühstück, Mittag, Abendessen (the 4th column, "Ernährung", is no longer used).
 const MEALS: Array<[string, string, string, string]> = [
   ["Brötchen & Konfitüre", "Snacks für unterwegs", "Raclette-Abend", "Vegetarisch"],
   ["Brot, Müesli, Eier", "Lunchpaket auf der Piste", "Pasta al forno", "Vegetarisch"],
@@ -55,7 +56,7 @@ export const demo = internalMutation({
       joinCode: `lenzi-26-${Math.random().toString(36).slice(2, 6)}`,
       splidUrl: "https://splid.app",
       archived: false,
-      modules: { rides: true, groceries: true, packing: true, roster: true, stay: true, crew: true },
+      modules: { rides: true, groceries: true, packing: true, roster: true, stay: true, crew: true, gallery: true },
       createdBy: meId,
       stay: {
         name: "Chalet Bergsonne",
@@ -67,6 +68,8 @@ export const demo = internalMutation({
         wifiPassword: "raclette2026",
         keybox: "4417 · links neben der Tür",
         host: "Urs · +41 79 412 88 03",
+        towels: "bring",
+        bedding: "provided",
         houseRules: ["Skischuhe bleiben im Skiraum.", "Der Whirlpool schliesst um 23:00.", "Glas kommt in die grüne Tonne bei der Garage."],
       },
     });
@@ -78,14 +81,14 @@ export const demo = internalMutation({
       await ctx.db.insert("memberships", { tripId, userId: ids[key], role: key === "maya" ? "orga" : "member", status });
     }
 
-    const cars: Array<[string, string, string, number, string[]]> = [
-      ["Mayas Bus", "maya", "Zürich HB · Sa 08:00", 7, ["me", "sofia", "ida", "tom"]],
-      ["Jonas’ Volvo", "jonas", "Basel SBB · Sa 07:30", 5, ["clara", "finn", "ben"]],
-      ["Ravis Golf", "ravi", "Bern · Sa 08:15", 4, ["hanna", "max"]],
+    const cars: Array<[string, string, string, number, "help" | "geht" | "genug", string | undefined, string[]]> = [
+      ["Mayas Bus", "maya", "Zürich HB · Sa 08:00", 7, "genug", "VW-Bus mit Dachbox, Ski passen rein", ["me", "sofia", "ida", "tom"]],
+      ["Jonas’ Volvo", "jonas", "Basel SBB · Sa 07:30", 5, "geht", "Kombi, Skiträger auf dem Dach", ["clara", "finn", "ben"]],
+      ["Ravis Golf", "ravi", "Bern · Sa 08:15", 4, "help", undefined, ["hanna", "max"]],
     ];
     const uid = (k: string) => (k === "me" ? meId : ids[k]);
-    for (const [carName, driver, from, seats, riders] of cars) {
-      const carId = await ctx.db.insert("cars", { tripId, driverId: ids[driver], name: carName, from, seats });
+    for (const [carName, driver, from, seats, storage, description, riders] of cars) {
+      const carId = await ctx.db.insert("cars", { tripId, driverId: ids[driver], name: carName, from, seats, storage, description, createdBy: ids[driver] });
       for (const r of riders) await ctx.db.insert("carSeats", { tripId, carId, userId: uid(r) });
     }
 
@@ -109,14 +112,22 @@ export const demo = internalMutation({
     ];
     for (const [group, items] of gro) {
       for (const [itemName, who, done] of items) {
-        await ctx.db.insert("groceryItems", { tripId, group, name: itemName, done, claimedBy: who ? uid(who) : undefined });
+        await ctx.db.insert("groceryItems", { tripId, group, name: itemName, done, checkedBy: done && who ? uid(who) : undefined });
       }
     }
 
-    const mine: Array<[string, boolean]> = [["Skipass", true], ["Helm & Skibrille", true], ["Warme Handschuhe", false], ["Hausschuhe", true], ["Badesachen (Whirlpool)", false], ["Brettspiel", false], ["Stirnlampe", true]];
-    for (const [itemName, done] of mine) await ctx.db.insert("packingItems", { tripId, kind: "personal", name: itemName, ownerId: meId, done });
-    const group: Array<[string, string | null]> = [["Raclette-Öfen ×2", "jonas"], ["Bluetooth-Box", "tom"], ["Fondue-Set", "ravi"], ["Erste-Hilfe-Set", null], ["Schlitten ×3", "maya"]];
-    for (const [itemName, who] of group) await ctx.db.insert("packingItems", { tripId, kind: "group", name: itemName, done: false, claimedBy: who ? ids[who] : undefined });
+    const bring: Array<[string, Array<[string, string[]]>]> = [
+      ["Küche", [["Raclette-Öfen ×2", ["jonas", "ravi"]], ["Fondue-Set", ["ravi"]], ["Gute Messer", []]]],
+      ["Spass", [["Bluetooth-Box", ["tom"]], ["Brettspiele", ["me", "ida", "finn"]], ["Schlitten ×3", ["maya"]]]],
+      ["Sonstiges", [["Erste-Hilfe-Set", []], ["Verlängerungskabel", ["ben"]]]],
+    ];
+    for (const [catName, items] of bring) {
+      const categoryId = await ctx.db.insert("bringCategories", { tripId, name: catName });
+      for (const [itemName, who] of items) {
+        const itemId = await ctx.db.insert("bringItems", { tripId, categoryId, name: itemName });
+        for (const w of who) await ctx.db.insert("bringClaims", { tripId, itemId, userId: uid(w) });
+      }
+    }
 
     const duty: Array<[string[], string[], string[]]> = [
       [["jonas", "ida"], ["maya", "kai"], ["ravi"]],
@@ -129,12 +140,16 @@ export const demo = internalMutation({
       [["ida", "jonas"], ["max", "sofia"], ["me", "hanna", "ben"]],
     ];
     for (let i = 0; i < DAYS.length; i++) {
-      const [breakfast, lunch, dinner, diet] = MEALS[i];
-      await ctx.db.insert("meals", { tripId, date: DAYS[i], breakfast, lunch, dinner, diet });
+      const [breakfast, lunch, dinner] = MEALS[i];
+      const date = DAYS[i];
+      await ctx.db.insert("mealSlots", { tripId, date, slot: "fruehstueck", title: breakfast, time: "08:30", cooks: 1, hidden: false, dutyRequired: true, helpers: 1 });
+      // Lunch on the slopes: nobody cooks.
+      await ctx.db.insert("mealSlots", { tripId, date, slot: "mittag", title: lunch, time: "12:30", cooks: 0, hidden: false, dutyRequired: false, helpers: 0 });
       const [cook, dish, tidy] = duty[i];
-      for (const k of cook) await ctx.db.insert("duties", { tripId, date: DAYS[i], kind: "Kochen", userId: uid(k) });
-      for (const k of dish) await ctx.db.insert("duties", { tripId, date: DAYS[i], kind: "Abwasch", userId: uid(k) });
-      for (const k of tidy) await ctx.db.insert("duties", { tripId, date: DAYS[i], kind: "Aufräumen", userId: uid(k) });
+      const helpers = [...dish, ...tidy];
+      const dinnerId = await ctx.db.insert("mealSlots", { tripId, date, slot: "abend", title: dinner, time: "19:00", cooks: cook.length, hidden: false, dutyRequired: true, helpers: helpers.length });
+      for (const k of cook) await ctx.db.insert("mealShifts", { tripId, mealId: dinnerId, role: "koch", userId: uid(k) });
+      for (const k of helpers) await ctx.db.insert("mealShifts", { tripId, mealId: dinnerId, role: "dienst", userId: uid(k) });
     }
 
     // A past trip for "Frühere Reisen" / "Reise wechseln".
@@ -145,7 +160,7 @@ export const demo = internalMutation({
       endDate: "2026-08-17",
       joinCode: `moon-26-${Math.random().toString(36).slice(2, 6)}`,
       archived: true,
-      modules: { rides: true, groceries: true, packing: true, roster: true, stay: true, crew: true },
+      modules: { rides: true, groceries: true, packing: true, roster: true, stay: true, crew: true, gallery: true },
       createdBy: ids.maya,
     });
     await ctx.db.insert("memberships", { tripId: pastId, userId: meId, role: "member", status: "dabei" });

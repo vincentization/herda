@@ -1,0 +1,34 @@
+/* Sharepic generator (owned by the Sharepic feature). */
+.sp-stage { display: flex; justify-content: center; }
+.sp-canvas {
+  display: block; width: 100%; height: auto; margin: 0 auto;
+  border: var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-m);
+  background: var(--paper-sunk); user-select: none; -webkit-user-select: none;
+}
+.sp-canvas:active { cursor: grabbing; }
+.sp-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sp-toolbar__spacer { flex: 1; }
+.sp-seg { display: inline-flex; padding: 3px; gap: 2px; border: var(--border); border-radius: var(--radius-pill); background: var(--surface-card); }
+.sp-seg button { all: unset; cursor: pointer; font: 600 12px/1 var(--font-ui); padding: 7px 12px; border-radius: var(--radius-pill); color: var(--ink); }
+.sp-seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper-raised); }
+.sp-seg button:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
+.sp-swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+.sp-swatch {
+  width: 34px; height: 34px; border-radius: 50%; border: var(--border); cursor: pointer; padding: 0;
+  box-shadow: var(--shadow-xs); transition: transform var(--dur, .15s) ease;
+}
+.sp-swatch[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 3px; transform: scale(1.06); }
+.sp-swatch:focus-visible { outline: 3px solid var(--terracotta); outline-offset: 3px; }
+.sp-fields { display: flex; flex-direction: column; gap: 12px; }
+.sp-textarea { width: 100%; min-height: 76px; resize: vertical; font: var(--type-body-s); }
+.sp-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sp-photo-grid button {
+  all: unset; cursor: pointer; aspect-ratio: 1; border: var(--border); border-radius: var(--radius-m);
+  overflow: hidden; background: var(--paper-sunk); box-shadow: var(--shadow-xs);
+}
+.sp-photo-grid button:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
+.sp-photo-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sp-file { position: relative; overflow: hidden; }
+.sp-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.sp-hint { font: var(--type-caption); color: var(--ink-3); }
+.sp-video-done { display: flex; flex-direction: column; gap: 10px; }

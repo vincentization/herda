@@ -43,11 +43,11 @@ export const get = query({
     let cooked = 0;
     let drove = 0;
     for (const m of joined) {
-      const duties = await ctx.db
-        .query("duties")
+      const shifts = await ctx.db
+        .query("mealShifts")
         .withIndex("by_tripId_and_userId", (q) => q.eq("tripId", m.tripId).eq("userId", user._id))
-        .take(100);
-      cooked += duties.filter((d) => d.kind === "Kochen").length;
+        .take(200);
+      cooked += shifts.filter((d) => d.role === "koch").length;
       const cars = await ctx.db.query("cars").withIndex("by_tripId", (q) => q.eq("tripId", m.tripId)).take(50);
       drove += cars.filter((c) => c.driverId === user._id).length;
     }

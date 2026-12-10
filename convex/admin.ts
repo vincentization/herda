@@ -11,6 +11,7 @@ const vModuleKey = v.union(
   v.literal("roster"),
   v.literal("stay"),
   v.literal("crew"),
+  v.literal("gallery"),
 );
 const vRole = v.union(v.literal("orga"), v.literal("member"));
 
@@ -179,7 +180,7 @@ export const createTrip = mutation({
     const tripId = await ctx.db.insert("trips", {
       ...clean,
       archived: false,
-      modules: { rides: true, groceries: true, packing: true, roster: true, stay: true, crew: true },
+      modules: { rides: true, groceries: true, packing: true, roster: true, stay: true, crew: true, gallery: true },
       createdBy: userId,
     });
     await ctx.db.insert("memberships", { tripId, userId, role: "orga", status: "dabei" });

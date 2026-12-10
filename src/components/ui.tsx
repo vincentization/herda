@@ -91,6 +91,24 @@ export function ChipRow({ children, style }: { children: ReactNode; style?: CSSP
   )
 }
 
+/** Segmented control: one choice out of a few, all visible. */
+export function Segmented<T>({ options, value, onChange, label }: {
+  options: Array<{ value: T; label: string }>
+  value: T
+  onChange: (value: T) => void
+  label?: string
+}) {
+  return (
+    <div className="hd-seg" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.label} type="button" role="radio" aria-checked={o.value === value} className="hd-seg__opt" onClick={() => onChange(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /* ---------- Slip (card) ---------- */
 
 type SlipProps = {

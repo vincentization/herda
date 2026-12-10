@@ -5,6 +5,7 @@ import { useQuery } from 'convex/react'
 import { useAuthActions } from '@convex-dev/auth/react'
 import { api } from '../../convex/_generated/api'
 import { TopBar } from '../components/layouts'
+import { PushToggle } from '../components/PushToggle'
 import { Avatar, Button, Chip, InfoRow, Loading, Slip, Stack, StatTile } from '../components/ui'
 
 const TABS = [
@@ -110,6 +111,7 @@ export default function ProfilePage() {
               )}
             </>
           )}
+          <PushToggle card />
           <Button variant="ghost" style={{ alignSelf: 'flex-start' }} onClick={() => void logout()}>
             Abmelden
           </Button>

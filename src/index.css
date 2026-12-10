@@ -51,3 +51,147 @@ button { font-family: inherit; }
 }
 
 .error-text { font: var(--type-meta); color: var(--terracotta-deep); }
+
+/* Undo toast («… gelöscht · Rückgängig»), see src/lib/undo.tsx. Sits just above the pill nav. */
+.undo-toast-region {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(448px, calc(100% - 32px));
+  bottom: calc(86px + env(safe-area-inset-bottom));
+  z-index: 40;
+  pointer-events: none;
+}
+.undo-toast {
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px 10px 16px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-s);
+  font: var(--type-body-s);
+  animation: undo-toast-in 180ms ease-out;
+}
+.undo-toast--error { background: var(--terracotta-deep); }
+.undo-toast__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo-toast__action {
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 8px 14px;
+  background: var(--terracotta-tint);
+  color: var(--ink);
+  font: 600 13px/1 var(--font-ui);
+  cursor: pointer;
+}
+.undo-toast__timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--terracotta-tint);
+  transform-origin: left;
+  animation: undo-toast-timer linear forwards;
+}
+@keyframes undo-toast-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes undo-toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .undo-toast { animation: none; }
+}
+
+/* Brötchen picker: each new Brötchen pops in, then they all bob and wobble a little. */
+.bun-pop { display: inline-flex; animation: bun-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.bun-bob { display: inline-flex; transform-origin: 50% 90%; animation: bun-bob 2.4s ease-in-out infinite; transition: width 0.3s ease, height 0.3s ease; }
+.bun-bob svg { transition: width 0.3s ease, height 0.3s ease; }
+.bun-sad { display: inline-flex; transform-origin: 50% 90%; animation: bun-sad 3s ease-in-out infinite; }
+@keyframes bun-pop {
+  0% { opacity: 0; transform: translateY(-60px) scale(0.3) rotate(-20deg); }
+  60% { opacity: 1; transform: translateY(6px) scale(1.12, 0.88); }
+  100% { transform: none; }
+}
+@keyframes bun-bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-6px) rotate(3deg) scale(1.03, 0.97); }
+}
+@keyframes bun-sad {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-6deg); }
+  40% { transform: rotate(6deg); }
+  60% { transform: rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bun-pop, .bun-bob, .bun-sad { animation: none; }
+}
+
+/* Stauraum slider (Wer fährt): three steps Help · Geht · Genug. */
+.storage-slider { display: flex; flex-direction: column; gap: 6px; max-width: 320px; }
+.storage-slider input[type="range"] { width: 100%; margin: 0; accent-color: var(--terracotta-ink); }
+.storage-slider__labels { display: flex; justify-content: space-between; font: var(--type-meta); color: var(--ink-3); }
+.storage-slider__labels [aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+
+/* Hin-/Rückfahrt in the car form: date + time side by side. */
+.car-when { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px 10px; }
+
+/* ---- Wer fährt: people you can drag between cars (src/lib/personDrag.tsx) ---- */
+.person-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.person-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 5px 12px 5px 5px; border: var(--border); border-radius: var(--radius-pill);
+  background: var(--surface-card); color: var(--ink); font: 600 14px/1.2 var(--font-ui);
+  cursor: grab; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.person-chip:disabled { cursor: default; }
+.person-chip--lifted { opacity: 0.35; }
+.person-chip__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; flex-direction: column; text-align: left; }
+.person-chip__name small { font: 500 11px/1.2 var(--font-ui); color: var(--ink-3); }
+
+/* Seats of a car: driver first, then passengers, then free seats — two per row. */
+.car-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.car-seats > .person-chip { width: 100%; }
+.car-seat {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0;
+  padding: 5px 12px 5px 5px; border-radius: var(--radius-pill); font: 600 14px/1.2 var(--font-ui);
+}
+.car-seat--driver { background: var(--paper); border: var(--border); }
+.car-seat--missing { justify-content: center; color: var(--terracotta-deep); border-style: dashed; padding-left: 12px; }
+.car-seat--free {
+  justify-content: center; border: 1.5px dashed var(--ink-3); background: transparent;
+  color: var(--ink-3); font-weight: 500; padding-left: 12px;
+}
+button.car-seat--free { cursor: pointer; }
+button.car-seat--free:hover { color: var(--ink); border-color: var(--ink); }
+
+.drop-hint { font: var(--type-meta); color: var(--ink-3); }
+.drop-zone { border-radius: 16px; transition: box-shadow 120ms, transform 120ms; }
+.drop-zone--over { box-shadow: 0 0 0 3px var(--terracotta-ink); transform: scale(1.01); }
+.drop-zone--blocked { box-shadow: 0 0 0 3px var(--ink-3); opacity: 0.7; }
+/* Card zones (car, "Brauchen einen Platz", individual): mark the card itself, as clearly as
+   the driver's seat, instead of a faint ring around its wrapper. */
+.drop-zone:has(> .hd-slip) { box-shadow: none; transform: none; opacity: 1; }
+.drop-zone > .hd-slip { transition: outline-color 120ms, background-color 120ms, transform 120ms, opacity 120ms; }
+.drop-zone--over > .hd-slip { outline: 3px solid var(--terracotta-ink); outline-offset: 3px; background: var(--terracotta-tint); transform: scale(1.01); }
+.drop-zone--blocked > .hd-slip { outline: 3px solid var(--ink-3); outline-offset: 3px; opacity: 0.6; }
+/* Free seat as its own slot: lights up like the driver's seat when the person is near it. */
+.seat-slot { border-radius: var(--radius-pill); display: flex; }
+.seat-slot > * { flex: 1; min-width: 0; }
+.seat-slot.drop-zone--over .car-seat--free { border: 1.5px solid var(--terracotta-ink); background: var(--terracotta-tint); color: var(--terracotta-deep); font-weight: 600; }
+
+.person-drag-ghost {
+  position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -70%) rotate(-3deg);
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 5px;
+  background: var(--surface-card); border: var(--border); border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-m); font: 600 14px/1 var(--font-ui);
+}
+body.is-dragging-person, body.is-dragging-person * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+
+/* Driver's seat: its own drop zone inside the car (driver:<carId>). */
+.driver-slot { border-radius: var(--radius-pill); display: flex; }
+.driver-slot > * { flex: 1; min-width: 0; }
+.person-chip.car-seat--driver { background: var(--paper); min-height: 44px; }

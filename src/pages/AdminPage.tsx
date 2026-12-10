@@ -177,6 +177,7 @@ function Invitations({ trip }: { trip: Trip }) {
   const remind = useMutation(api.invitations.remind)
   const remindMember = useMutation(api.invitations.remindMember)
   const [copied, setCopied] = useState(false)
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -199,13 +200,15 @@ function Invitations({ trip }: { trip: Trip }) {
   async function submit(e: FormEvent) {
     e.preventDefault()
     const address = email.trim()
-    if (!address) return
+    const who = name.trim()
+    if (!address || !who) return
     setBusy(true)
     setError(null)
     setNotice(null)
     try {
-      const r = await invite({ tripId: trip.id, email: address })
-      switch (r.result) {
+      const r = await invite({ tripId: trip.id, name: who, email: address })
+      const result = r.result
+      switch (result) {
         case 'invited':
           setNotice(r.emailSent ? `Einladung an ${address} geschickt.` : `Einladung gespeichert, die E-Mail konnte aber nicht gesendet werden.`)
           break
@@ -216,9 +219,10 @@ function Invitations({ trip }: { trip: Trip }) {
           setNotice(`${address} ist schon dabei.`)
           break
         default:
-          throw new Error(r.result satisfies never)
+          throw new Error(result satisfies never)
       }
       setEmail('')
+      setName('')
     } catch (err) {
       setError(errorText(err))
     }
@@ -248,9 +252,10 @@ function Invitations({ trip }: { trip: Trip }) {
         <Button onClick={() => void copy()}>{copied ? 'Kopiert' : 'Kopieren'}</Button>
       </div>
       {!trip.archived && (
-        <form onSubmit={submit} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-          <Input type="email" value={email} onChange={setEmail} placeholder="E-Mail-Adresse" autoComplete="off" style={{ flex: 1 }} />
-          <Button type="submit" disabled={busy || !email.trim()}>
+        <form onSubmit={submit} style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+          <Input value={name} onChange={setName} placeholder="Name" autoComplete="off" style={{ flex: '1 1 120px' }} />
+          <Input type="email" value={email} onChange={setEmail} placeholder="E-Mail-Adresse" autoComplete="off" style={{ flex: '2 1 180px' }} />
+          <Button type="submit" disabled={busy || !email.trim() || !name.trim()}>
             Einladen
           </Button>
         </form>
@@ -264,7 +269,7 @@ function Invitations({ trip }: { trip: Trip }) {
       {pending.length + maybe.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
           {pending.map((p) => (
-            <PersonRow key={p.id} person={p} name={p.email}>
+            <PersonRow key={p.id} person={p} name={p.name}>
               <RemindButton done={reminded.has(p.id)} disabled={trip.archived} onClick={() => void nudge(p.id, () => remind({ invitationId: p.id }))} />
             </PersonRow>
           ))}

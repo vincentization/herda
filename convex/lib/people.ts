@@ -32,6 +32,11 @@ export function displayName(user: Doc<"users">): string {
   return user.name?.trim() || user.email?.split("@")[0] || "Neu";
 }
 
+/** Name shown for an open invitation (older ones have only an email). */
+export function invitationName(inv: Doc<"invitations">): string {
+  return inv.name?.trim() || inv.email.split("@")[0].replace(/[._-]+/g, " ");
+}
+
 export function personOf(user: Doc<"users">): Person {
   const full = displayName(user);
   return {

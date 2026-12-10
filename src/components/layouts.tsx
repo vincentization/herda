@@ -15,7 +15,7 @@ function Title({ title, sub }: { title: ReactNode; sub?: ReactNode }) {
 }
 
 /**
- * Layout for trip modules (Wer fährt, Einkauf, Packliste, Küchendienst, Unterkunft, Herde):
+ * Layout for trip modules (Wer fährt, Einkauf, Wer bringt was mit, Küchendienst, Unterkunft, Herde, Galerie):
  * scrollable chip row of the trip's enabled modules, then title + subtitle.
  * Redirects home when there is no active trip or the module is switched off.
  */
@@ -25,12 +25,15 @@ export function TripModuleLayout({ module, title, sub, children }: { module: Mod
   const navigate = useNavigate()
   const rowRef = useRef<HTMLDivElement>(null)
 
+  // Sub-routes (e.g. /galerie/<photoId>) keep their module chip highlighted.
+  const section = '/' + (pathname.split('/')[1] ?? '')
+
   useEffect(() => {
     window.scrollTo(0, 0)
     const row = rowRef.current
     const active = row?.querySelector<HTMLElement>('.hd-chip--accent')
     if (row && active) row.scrollLeft = Math.max(0, active.offsetLeft - row.offsetLeft - 40)
-  }, [pathname])
+  }, [section])
 
   if (!trip || !trip.modules[module]) return <Navigate to="/" replace />
   const tabs = TRIP_MODULES.filter((m) => m.module === null || trip.modules[m.module])
@@ -38,7 +41,7 @@ export function TripModuleLayout({ module, title, sub, children }: { module: Mod
     <>
       <div ref={rowRef} className="hide-scrollbar" style={{ padding: '6px 16px 4px', display: 'flex', gap: 6, overflowX: 'auto' }}>
         {tabs.map((t) => (
-          <Chip key={t.path} tone={t.path === pathname ? 'accent' : 'default'} onClick={() => navigate(t.path)} style={{ padding: '8px 12px', flex: 'none' }}>
+          <Chip key={t.path} tone={t.path === section ? 'accent' : 'default'} onClick={() => navigate(t.path)} style={{ padding: '8px 12px', flex: 'none' }}>
             {t.label}
           </Chip>
         ))}

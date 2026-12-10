@@ -9,6 +9,19 @@
         "dev"
       ],
       "port": 5180
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:frontend",
+        "--",
+        "--port",
+        "5182",
+        "--bypass-lock"
+      ],
+      "port": 5182
     }
   ]
 }
