@@ -12,6 +12,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Registered in src/lib/registerSW.ts, which also checks for updates on resume.
+      injectRegister: false,
       // Own service worker (src/sw.ts) so it can show Web-Push notifications.
       strategies: 'injectManifest',
       srcDir: 'src',
