@@ -6,6 +6,7 @@ import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } fr
 import { getMembership, requireMember, requireOrga, requireUserId, requireWritableMember } from "./lib/access";
 import { normaliseJoinCode } from "./admin";
 import { MAIL_FROM, RESEND_API_KEY, SITE_URL } from "./lib/env";
+import { mailDateRange, renderMail, type MailContent } from "./lib/mail";
 import { createPlaceholder, getPlaceholder, mergePlaceholder, removePlaceholder } from "./lib/placeholders";
 import { colorFor, displayName, initialsOf, invitationName, peopleByIds, vPerson } from "./lib/people";
 import { vColor } from "./schema";
@@ -38,19 +39,12 @@ function joinUrl(trip: Doc<"trips">): string {
   return `${SITE_URL}/j/${trip.joinCode}`;
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
 /**
  * Enqueue an email via the Resend component. Returns false when sending is not
  * possible (e.g. no API key in a dev deployment) so the invitation itself still sticks.
  */
-async function sendMail(ctx: MutationCtx, to: string, subject: string, lines: string[], link: string): Promise<boolean> {
-  const text = [...lines, "", link].join("\n");
-  const html =
-    lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("") +
-    `<p><a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>`;
+async function sendMail(ctx: MutationCtx, to: string, subject: string, content: MailContent): Promise<boolean> {
+  const { html, text } = renderMail(content);
   try {
     await resend.sendEmail(ctx, { from: MAIL_FROM, to, subject, text, html });
     return true;
@@ -68,17 +62,22 @@ async function sendInvitation(
   name?: string,
 ): Promise<boolean> {
   const from = displayName(inviter);
-  return await sendMail(
-    ctx,
-    to,
-    `${from} lädt dich zu „${trip.name}“ ein`,
-    [
-      name ? `Hallo ${name}!` : "Hallo!",
-      `${from} lädt dich zu „${trip.name}“ ein. Auf herda plant ihr Fahrten, Einkauf, Zimmer und Küchendienst zusammen.`,
-      `Öffne den Link und melde dich mit dieser E-Mail-Adresse an (${to}). Du bekommst dann einen Anmeldelink, ganz ohne Passwort.`,
+  return await sendMail(ctx, to, `${from} lädt dich zu „${trip.name}“ ein`, {
+    preheader: `Sag zu und plant die Reise gemeinsam auf herda.`,
+    greeting: name ? `Hallo ${name},` : "Hallo,",
+    eyebrow: "Du bist eingeladen",
+    title: trip.name,
+    meta: mailDateRange(trip.startDate, trip.endDate),
+    intro: [
+      `${from} hat dich zu „${trip.name}“ eingeladen und möchte die Reise gemeinsam mit dir planen.`,
+      "Auf herda habt ihr Fahrten, Einkäufe, Zimmer und Küchendienst an einem Ort im Blick, statt alles im Gruppenchat zu suchen.",
     ],
-    joinUrl(trip),
-  );
+    cta: { label: "Einladung annehmen", url: joinUrl(trip) },
+    details: [
+      `So geht’s: Öffne die Einladung und melde dich mit ${to} an. Du bekommst dann einen Anmeldelink per E-Mail, ein Passwort brauchst du nicht.`,
+    ],
+    footer: `Du erhältst diese E-Mail, weil ${from} dich auf herda eingeladen hat. Falls du nicht mitkommen möchtest, kannst du sie einfach ignorieren.`,
+  });
 }
 
 /** Public: trip name + dates for a join code, or null. Exposes nothing else. */
@@ -341,13 +340,19 @@ export const remindMember = mutation({
     if (!inviter || !target) throw new ConvexError("Person nicht gefunden");
     if (!target.email) return { emailSent: false };
     const from = displayName(inviter);
-    const emailSent = await sendMail(
-      ctx,
-      target.email,
-      `Bist du bei „${trip.name}“ dabei?`,
-      [`Hallo ${displayName(target)}!`, `${from} fragt, ob du bei „${trip.name}“ dabei bist. Sag in herda kurz Bescheid.`],
-      SITE_URL,
-    );
+    const emailSent = await sendMail(ctx, target.email, `Bist du bei „${trip.name}“ dabei?`, {
+      preheader: `${from} wartet auf deine Antwort.`,
+      greeting: `Hallo ${displayName(target)},`,
+      eyebrow: "Kurze Erinnerung",
+      title: trip.name,
+      meta: mailDateRange(trip.startDate, trip.endDate),
+      intro: [
+        `${from} möchte wissen, ob du bei „${trip.name}“ dabei bist.`,
+        "Sag in herda kurz Bescheid, dann können alle besser planen.",
+      ],
+      cta: { label: "Jetzt antworten", url: SITE_URL },
+      footer: `Du erhältst diese E-Mail, weil du auf herda zur Reise „${trip.name}“ gehörst und ${from} sie organisiert.`,
+    });
     return { emailSent };
   },
 });

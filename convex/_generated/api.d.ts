@@ -19,6 +19,7 @@ import type * as groceries from "../groceries.js";
 import type * as invitations from "../invitations.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_env from "../lib/env.js";
+import type * as lib_mail from "../lib/mail.js";
 import type * as lib_people from "../lib/people.js";
 import type * as lib_placeholders from "../lib/placeholders.js";
 import type * as lib_recipeFormat from "../lib/recipeFormat.js";
@@ -53,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   invitations: typeof invitations;
   "lib/access": typeof lib_access;
   "lib/env": typeof lib_env;
+  "lib/mail": typeof lib_mail;
   "lib/people": typeof lib_people;
   "lib/placeholders": typeof lib_placeholders;
   "lib/recipeFormat": typeof lib_recipeFormat;
