@@ -49,15 +49,49 @@ img, video, canvas { max-width: 100%; }
   padding-top: env(safe-area-inset-top);
   padding-bottom: calc(110px + env(safe-area-inset-bottom));
 }
-/* Floating pill nav: fixed to the viewport, aligned with the app column. */
+/* Floating pill nav «Fließende Pille» (design "Herda Hauptmenü 5a"): glass pill with icon + label,
+   a terracotta indicator that slides to the active tab, and a paper fade behind it. */
+.app-nav-fade {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; pointer-events: none;
+  height: calc(120px + env(safe-area-inset-bottom));
+  background: linear-gradient(rgba(244, 238, 226, 0), rgba(244, 238, 226, .85) 55%, var(--paper));
+}
 .app-nav {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(448px, calc(100% - 32px));
-  bottom: calc(22px + env(safe-area-inset-bottom));
-  justify-content: space-around;
-  z-index: 20;
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 20;
+  width: 292px; box-sizing: border-box; padding: 6px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 999px; border: 1.5px solid var(--ink);
+  background: rgba(255, 252, 245, .66);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 3px 3px 0 var(--ink); isolation: isolate;
+}
+/* Rubber-band indicator: the leading edge shoots ahead, the trailing edge snaps after it,
+   so the pill stretches across both tabs before contracting onto the new one. */
+.app-nav::after {
+  --seg: calc((100% - 12px) / 3);
+  content: ""; position: absolute; z-index: 0; top: 6px; bottom: 6px;
+  left: calc(6px + var(--nav-active, 0) * var(--seg));
+  right: calc(6px + (2 - var(--nav-active, 0)) * var(--seg));
+  border-radius: 999px; background: var(--terracotta); border: 1.5px solid var(--ink); box-sizing: border-box;
+  --lead: .28s cubic-bezier(.35, 1.45, .55, 1);
+  --trail: .42s cubic-bezier(.5, 1.6, .4, 1) .11s;
+  transition: right var(--lead), left var(--trail);
+}
+.app-nav[data-dir="left"]::after { transition: left var(--lead), right var(--trail); }
+.app-nav__item {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  height: 52px; padding: 0 6px; border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+  color: var(--ink-2); font: 500 11px/1 var(--font-ui);
+  transition: color .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.app-nav__item:hover { color: var(--ink); }
+.app-nav__item[aria-current="page"] { color: var(--paper-raised); font-weight: 600; }
+.app-nav__item:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .app-nav::after, .app-nav[data-dir="left"]::after, .app-nav__item { transition: none; }
 }
 .hide-scrollbar { scrollbar-width: none; }
 .hide-scrollbar::-webkit-scrollbar { display: none; }
@@ -84,7 +118,7 @@ img, video, canvas { max-width: 100%; }
   left: 50%;
   transform: translateX(-50%);
   width: min(448px, calc(100% - 32px));
-  bottom: calc(86px + env(safe-area-inset-bottom));
+  bottom: calc(100px + env(safe-area-inset-bottom));
   z-index: 40;
   pointer-events: none;
 }
