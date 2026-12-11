@@ -7,6 +7,7 @@ import { api } from '../convex/_generated/api'
 import './index.css'
 import App from './App.tsx'
 import { setupServiceWorker } from './lib/registerSW'
+import './lib/install'
 
 setupServiceWorker()
 
