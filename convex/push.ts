@@ -91,7 +91,7 @@ export const rollReminderTargets = internalQuery({
     const seen = new Set<string>();
     for (const trip of trips) {
       if (trip.archived || !trip.modules.roster || trip.endDate < tomorrow) continue;
-      const breakfast = (await dayMeals(ctx, trip._id, tomorrow)).some((m) => m.slot === "fruehstueck");
+      const breakfast = (await dayMeals(ctx, trip._id, tomorrow)).some((m) => m.slot === "fruehstueck" && m.planned);
       if (!breakfast) continue;
       const answered = new Set<Id<"users">>(
         (

@@ -97,16 +97,22 @@ function defaultMeal(date: string, slot: MealSlot): Meal {
   };
 }
 
+/** A stored meal (Doc) or a Meal view, stored or default (`id: null`). */
+type MealLike = { hidden: boolean; slot: MealSlot; title?: string | null; id?: Id<"mealSlots"> | null; _id?: Id<"mealSlots"> };
+
 /**
  * A meal needs Köche and Küchendienst only once it is served and someone said what there is.
- * Frühstück needs no title: it is always the same (Brötchen & Co.), only time and cooks matter.
+ * Frühstück needs no title: it counts as planned once someone has set it up ("Anlegen"),
+ * i.e. once it is stored. Until then it is "Noch nicht geplant" and nobody is asked for Brötchen.
  */
-function needsPeople(m: { hidden: boolean; slot: MealSlot; title?: string | null }): boolean {
-  return !m.hidden && (m.slot === "fruehstueck" || !!m.title);
+function needsPeople(m: MealLike): boolean {
+  if (m.hidden) return false;
+  if (m.title) return true;
+  return m.slot === "fruehstueck" && (m._id !== undefined || (m.id ?? null) !== null);
 }
 
 /** Whether a sign-up still counts (not on a hidden or empty meal, no Küchendienst at Frühstück). */
-function shiftCounts(m: { hidden: boolean; slot: MealSlot; title?: string | null; dutyRequired: boolean }, role: ShiftRole): boolean {
+function shiftCounts(m: MealLike & { dutyRequired: boolean }, role: ShiftRole): boolean {
   return needsPeople(m) && (role === "koch" || hasDuty(m));
 }
 
@@ -194,9 +200,11 @@ const vMealView = v.object({
   hidden: v.boolean(),
   dutyRequired: v.boolean(),
   helpers: v.number(),
+  // Served and set up: Mittag/Abend with a title, Frühstück once created (see needsPeople).
+  planned: v.boolean(),
   cookPeople: v.array(vPerson),
   helperPeople: v.array(vPerson),
-  // Frühstück only: Brötchen to bake that morning (null for other meals).
+  // Frühstück only: Brötchen to bake that morning (null for other meals and a Frühstück not set up).
   rolls: v.union(v.null(), v.number()),
 });
 
@@ -275,8 +283,9 @@ export const plan = query({
         days.push(day);
       }
       const { id: _id, ...rest } = m;
-      const rolls = m.slot === "fruehstueck" ? await rollsOf(ctx, tripId, m.date, workerIds) : null;
-      day.meals.push({ ...rest, label: SLOT_LABEL[m.slot], cookPeople, helperPeople, rolls });
+      // Brötchen only for a Frühstück that has been set up (nobody is asked otherwise).
+      const rolls = m.slot === "fruehstueck" && needsPeople(m) ? await rollsOf(ctx, tripId, m.date, workerIds) : null;
+      day.meals.push({ ...rest, label: SLOT_LABEL[m.slot], planned: needsPeople(m), cookPeople, helperPeople, rolls });
     }
 
     const pendingIds = new Set<Id<"users">>();
@@ -342,7 +351,7 @@ export async function dayMeals(ctx: QueryCtx, tripId: Id<"trips">, date: string)
     .query("mealSlots")
     .withIndex("by_tripId_and_date", (q) => q.eq("tripId", tripId).eq("date", date))
     .take(10);
-  const out: Array<{ slot: MealSlot; label: string; title: string | null; time: string | null; cookIds: Id<"users">[] }> = [];
+  const out: Array<{ slot: MealSlot; label: string; title: string | null; time: string | null; planned: boolean; cookIds: Id<"users">[] }> = [];
   for (const slot of SLOTS) {
     const doc = docs.find((d) => d.slot === slot);
     const meal = doc ? fromDoc(doc) : defaultMeal(date, slot);
@@ -353,6 +362,7 @@ export async function dayMeals(ctx: QueryCtx, tripId: Id<"trips">, date: string)
       label: SLOT_LABEL[slot],
       title: meal.title,
       time: meal.time,
+      planned: needsPeople(meal),
       cookIds: shifts.filter((s) => s.role === "koch").map((s) => s.userId),
     });
   }
@@ -472,9 +482,14 @@ export const join = mutation({
     const { userId: callerId, trip, membership } = await requireWritableMember(ctx, args.tripId);
     const target = await targetOf(ctx, callerId, membership.role, args.userId ?? null);
     if (!(await workers(ctx, trip._id)).includes(target)) throw new ConvexError("Nur wer dabei ist, kann sich eintragen.");
-    const meal = await ensureMeal(ctx, trip, args.date, args.slot);
-    if (meal.hidden) throw new ConvexError("Diese Mahlzeit ist ausgeblendet.");
-    if (!needsPeople(meal)) throw new ConvexError("Trag zuerst ein, was es gibt. Ohne Mahlzeit braucht es niemanden in der Küche.");
+    // Look up, don't create: signing up must not set up (and so plan) a Frühstück.
+    const meal = await mealDoc(ctx, trip._id, args.date, args.slot);
+    if (meal?.hidden) throw new ConvexError("Diese Mahlzeit ist ausgeblendet.");
+    if (!meal || !needsPeople(meal)) {
+      throw new ConvexError(
+        args.slot === "fruehstueck" ? "Leg das Frühstück zuerst an." : "Trag zuerst ein, was es gibt. Ohne Mahlzeit braucht es niemanden in der Küche.",
+      );
+    }
     const need = args.role === "koch" ? meal.cooks : hasDuty(meal) ? meal.helpers : 0;
     const shifts = await ctx.db.query("mealShifts").withIndex("by_mealId", (q) => q.eq("mealId", meal._id)).take(50);
     const own = shifts.find((s) => s.userId === target);

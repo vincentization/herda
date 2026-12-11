@@ -219,3 +219,7 @@ body.is-dragging-person, body.is-dragging-person * { cursor: grabbing !important
 /* Driver's seat: its own drop zone inside the car (driver:<carId>). */
 .driver-slot { border-radius: var(--radius-pill); display: flex; }
 .person-chip.car-seat--driver { background: var(--paper); }
+
+/* Küchendienst: dot on the day chips where you have a shift. */
+.day-chip-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--terracotta); vertical-align: middle; flex: none; }
+.hd-chip--accent .day-chip-dot { background: currentColor; }
