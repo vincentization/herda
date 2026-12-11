@@ -15,7 +15,7 @@ export function setupServiceWorker() {
 
   registerSW({
     immediate: true,
-    onRegisteredSW(swUrl, registration) {
+    onRegisteredSW(_swUrl, registration) {
       if (!registration) return
       let lastCheck = 0
 
@@ -24,10 +24,7 @@ export function setupServiceWorker() {
         if (Date.now() - lastCheck < MIN_CHECK_INTERVAL_MS) return
         lastCheck = Date.now()
         try {
-          // Skip the update check when the server is unreachable, so an
-          // offline launch doesn't log an error.
-          const res = await fetch(swUrl, { cache: 'no-store', headers: { 'cache-control': 'no-cache' } })
-          if (res.status === 200) await registration.update()
+          await registration.update()
         } catch {
           // Offline or flaky network: try again next time.
         }
