@@ -220,6 +220,10 @@ body.is-dragging-person, body.is-dragging-person * { cursor: grabbing !important
 .driver-slot { border-radius: var(--radius-pill); display: flex; }
 .person-chip.car-seat--driver { background: var(--paper); }
 
+/* Übersicht before the trip: modules that only matter during the trip, faded under "Später". */
+.home-later { opacity: .5; filter: saturate(.55); transition: opacity .2s ease, filter .2s ease; }
+.home-later:hover, .home-later:focus-within { opacity: .8; filter: saturate(.85); }
+
 /* Küchendienst: dot on the day chips where you have a shift. */
 .day-chip-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--terracotta); vertical-align: middle; flex: none; }
 .hd-chip--accent .day-chip-dot { background: currentColor; }

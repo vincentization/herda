@@ -160,52 +160,11 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
             </Slip>
           )}
 
-          <Stack>
-            {mods.rides && (
-              <Slip tape="mustard" onClick={() => navigate('/fahrten')}>
-                <SlipHead
-                  title="Wer fährt"
-                  meta={
-                    data.rides.needSeat.length > 0
-                      ? `${joinNames(data.rides.needSeat.map(nameOf))} ${data.rides.needSeat.length === 1 ? 'braucht' : 'brauchen'} einen Platz`
-                      : 'Alle haben einen Platz'
-                  }
-                  alert={data.rides.needSeat.length > 0}
-                />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12, font: '500 13px var(--font-ui)' }}>
-                  {data.rides.cars.map((car) => (
-                    <div key={car.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                      <span>{car.name}</span>
-                      <SeatRow seats={car.seats} />
-                    </div>
-                  ))}
-                  {data.rides.cars.length === 0 && <span style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>Noch keine Fahrten.</span>}
-                </div>
-              </Slip>
-            )}
-
-            {(mods.groceries || mods.packing) && (
-              <Grid2>
-                {mods.groceries && <CountTile title="Einkauf" done={data.groceries.done} total={data.groceries.total} onClick={() => navigate('/einkauf')} />}
-                {mods.packing && <CountTile title="Wer bringt was" done={data.packing.done} total={data.packing.total} onClick={() => navigate('/mitbringen')} />}
-              </Grid2>
-            )}
-
-            {mods.roster && data.roster.days.length > 0 && (
-              <Slip onClick={() => navigate('/kuechendienst')}>
-                <SlipHead title="Küchendienst" meta={shiftsMeta || undefined} />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
-                  {data.roster.days.map((d) => (
-                    <div key={d.date} style={{ display: 'flex', alignItems: 'center', gap: 10, font: 'var(--type-body-s)' }}>
-                      <span style={{ width: 52, flex: 'none', font: '600 12px var(--font-ui)', color: 'var(--ink-3)' }}>{dayShort(d.date)}</span>
-                      <span style={{ flex: 1, minWidth: 0 }}>{d.dinner ?? '–'}</span>
-                      <AvatarStack people={d.cooks} />
-                    </div>
-                  ))}
-                </div>
-              </Slip>
-            )}
-
+          {(() => {
+            // Before the trip: Herde, Unterkunft, Wer fährt, Mitbringliste on top; the rest waits faded under "Später".
+            // From the start date on, the trip modules move up and the planning ones follow (not faded).
+            const planning = (
+              <>
             {(mods.crew || mods.stay) && (
               <Grid2>
                 {mods.crew && (
@@ -228,7 +187,49 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
                 )}
               </Grid2>
             )}
-
+            {mods.rides && (
+              <Slip tape="mustard" onClick={() => navigate('/fahrten')}>
+                <SlipHead
+                  title="Wer fährt"
+                  meta={
+                    data.rides.needSeat.length > 0
+                      ? `${joinNames(data.rides.needSeat.map(nameOf))} ${data.rides.needSeat.length === 1 ? 'braucht' : 'brauchen'} einen Platz`
+                      : 'Alle haben einen Platz'
+                  }
+                  alert={data.rides.needSeat.length > 0}
+                />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12, font: '500 13px var(--font-ui)' }}>
+                  {data.rides.cars.map((car) => (
+                    <div key={car.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                      <span>{car.name}</span>
+                      <SeatRow seats={car.seats} />
+                    </div>
+                  ))}
+                  {data.rides.cars.length === 0 && <span style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>Noch keine Fahrten.</span>}
+                </div>
+              </Slip>
+            )}
+            {mods.packing && <CountTile title="Mitbringliste" done={data.packing.done} total={data.packing.total} onClick={() => navigate('/mitbringen')} />}
+          </>
+            )
+            const hasLater = mods.groceries || (mods.roster && data.roster.days.length > 0) || mods.gallery || !!trip.splidUrl
+            const later = (
+              <>
+            {mods.groceries && <CountTile title="Einkauf" done={data.groceries.done} total={data.groceries.total} onClick={() => navigate('/einkauf')} />}
+            {mods.roster && data.roster.days.length > 0 && (
+              <Slip onClick={() => navigate('/kuechendienst')}>
+                <SlipHead title="Küchendienst" meta={shiftsMeta || undefined} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+                  {data.roster.days.map((d) => (
+                    <div key={d.date} style={{ display: 'flex', alignItems: 'center', gap: 10, font: 'var(--type-body-s)' }}>
+                      <span style={{ width: 52, flex: 'none', font: '600 12px var(--font-ui)', color: 'var(--ink-3)' }}>{dayShort(d.date)}</span>
+                      <span style={{ flex: 1, minWidth: 0 }}>{d.dinner ?? '–'}</span>
+                      <AvatarStack people={d.cooks} />
+                    </div>
+                  ))}
+                </div>
+              </Slip>
+            )}
             {mods.gallery && (
               <Slip onClick={() => navigate('/galerie')}>
                 <SlipHead
@@ -250,7 +251,6 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
                 )}
               </Slip>
             )}
-
             {trip.splidUrl &&
               (during ? (
                 <Slip style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, boxShadow: 'var(--shadow-xs)' }}>
@@ -270,7 +270,30 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
                   </ButtonLink>
                 </Slip>
               ))}
-          </Stack>
+          </>
+            )
+            if (phase !== 'before') {
+              return (
+                <Stack>
+                  {later}
+                  {planning}
+                </Stack>
+              )
+            }
+            return (
+              <>
+                <Stack>{planning}</Stack>
+                {hasLater && (
+                  <div style={{ marginTop: 26 }}>
+                    <Eyebrow style={{ padding: '0 20px' }}>Später</Eyebrow>
+                    <div className="home-later">
+                      <Stack style={{ paddingTop: 10 }}>{later}</Stack>
+                    </div>
+                  </div>
+                )}
+              </>
+            )
+          })()}
         </>
       )}
 
