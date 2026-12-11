@@ -403,3 +403,15 @@ export function Loading() {
 export function ErrorText({ children }: { children: ReactNode }) {
   return children ? <div className="error-text">{children}</div> : null
 }
+
+/** Pencil icon button ("Bearbeiten"), top right of a card: Küchendienst meals, Fahrzeuge. */
+export function EditButton({ onClick, label = 'Bearbeiten' }: { onClick: () => void; label?: string }) {
+  return (
+    <button type="button" className="hd-btn hd-btn--ghost hd-btn--sm" onClick={onClick} aria-label={label} title={label} style={{ padding: 6, flex: 'none' }}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+        <path d="m15 5 4 4" />
+      </svg>
+    </button>
+  )
+}

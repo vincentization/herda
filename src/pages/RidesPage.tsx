@@ -7,7 +7,7 @@ import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { TripModuleLayout } from '../components/layouts'
-import { Avatar, Button, ButtonRow, Chip, ErrorText, Eyebrow, Field, Input, Loading, NumberField, Sheet, Slip, SlipHead, Stack, TextField, type Person } from '../components/ui'
+import { Avatar, Button, ButtonRow, Chip, EditButton, ErrorText, Eyebrow, Field, Input, Loading, NumberField, Sheet, Slip, SlipHead, Stack, TextField, type Person } from '../components/ui'
 import { useSession, type ActiveTrip, type Me } from '../lib/session'
 import { quoted, useUndoDelete } from '../lib/undo'
 import { dayMonth } from '../lib/dates'
@@ -15,6 +15,10 @@ import { DraggablePerson, PersonDragProvider } from '../components/PersonDrag'
 import { useDropZone, zoneOf, type DropTarget } from '../lib/personDrag'
 
 /** "Mayas Auto", "Jonas’ Auto" */
+function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name
+}
+
 function carNameFor(name: string): string {
   return /[sxzß]$/i.test(name) ? `${name}’ Auto` : `${name}s Auto`
 }
@@ -213,8 +217,18 @@ function Board({ me, trip, data, error, setError, move, canDrop }: {
   }
 
   const nameOf = (p: { id: string; name: string }) => (p.id === me.id ? 'Du' : p.name)
+  // Chips show first names only; "Kai L." when two people share a first name.
+  const everyone = [...data.needSeat, ...data.individual, ...data.cars.flatMap((c) => [...(c.driver ? [c.driver] : []), ...c.passengers])]
+  const firstCount = new Map<string, number>()
+  for (const p of everyone) firstCount.set(firstName(p.name), (firstCount.get(firstName(p.name)) ?? 0) + 1)
+  const chipName = (p: { id: string; name: string }) => {
+    if (p.id === me.id) return 'Du'
+    const first = firstName(p.name)
+    const last = p.name.trim().split(/\s+/).slice(1).pop()
+    return (firstCount.get(first) ?? 0) > 1 && last ? `${first} ${last[0]}.` : first
+  }
   const person = (p: Person, from: DropTarget) => (
-    <DraggablePerson key={p.id} person={p} from={from} label={nameOf(p)} disabled={readOnly} onTap={readOnly ? undefined : () => setMoving({ person: p, from })} />
+    <DraggablePerson key={p.id} person={p} from={from} label={chipName(p)} disabled={readOnly} onTap={readOnly ? undefined : () => setMoving({ person: p, from })} />
   )
 
   return (
@@ -258,7 +272,12 @@ function Board({ me, trip, data, error, setError, move, canDrop }: {
           return (
             <Zone key={car.id} target={target}>
               <Slip>
-                <SlipHead title={car.name} meta={free + (free === 1 ? ' Platz frei' : ' Plätze frei')} alert={free > 0} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <SlipHead title={car.name} meta={free + (free === 1 ? ' Platz frei' : ' Plätze frei')} alert={free > 0} />
+                  </div>
+                  {!readOnly && car.canEdit && <EditButton onClick={() => { setAdding(false); setEditingId(car.id) }} />}
+                </div>
                 {car.description && <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 4 }}>{car.description}</div>}
                 <div style={{ font: 'var(--type-meta)', color: 'var(--ink-3)', marginTop: 6 }}>
                   {carFacts(car)}
@@ -275,7 +294,7 @@ function Board({ me, trip, data, error, setError, move, canDrop }: {
                         className="car-seat--driver"
                         label={
                           <>
-                            {nameOf(car.driver)}
+                            {chipName(car.driver)}
                             <small>fährt</small>
                           </>
                         }
@@ -300,18 +319,11 @@ function Board({ me, trip, data, error, setError, move, canDrop }: {
                     </Zone>
                   ))}
                 </div>
-                {!readOnly && (sitsHere || car.canEdit) && (
+                {!readOnly && sitsHere && (
                   <ButtonRow style={{ marginTop: 12 }}>
-                    {sitsHere && (
-                      <Button variant="ghost" size="sm" onClick={() => void run(() => leaveSeat({ tripId: trip.id }))}>
-                        Aussteigen
-                      </Button>
-                    )}
-                    {car.canEdit && (
-                      <Button variant="ghost" size="sm" onClick={() => { setAdding(false); setEditingId(car.id) }}>
-                        Bearbeiten
-                      </Button>
-                    )}
+                    <Button variant="ghost" size="sm" onClick={() => void run(() => leaveSeat({ tripId: trip.id }))}>
+                      Aussteigen
+                    </Button>
                   </ButtonRow>
                 )}
               </Slip>

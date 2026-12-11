@@ -165,31 +165,31 @@ img, video, canvas { max-width: 100%; }
 .car-when { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px 10px; }
 
 /* ---- Wer fährt: people you can drag between cars (src/lib/personDrag.tsx) ---- */
-.person-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.person-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .person-chip {
-  display: inline-flex; align-items: center; gap: 8px; min-width: 0;
-  padding: 5px 12px 5px 5px; border: var(--border); border-radius: var(--radius-pill);
-  background: var(--surface-card); color: var(--ink); font: 600 14px/1.2 var(--font-ui);
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 30px;
+  padding: 3px 10px 3px 3px; border: var(--border); border-radius: var(--radius-pill);
+  background: var(--surface-card); color: var(--ink); font: 600 13px/1.2 var(--font-ui);
   cursor: grab; touch-action: manipulation;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .person-chip:disabled { cursor: default; }
 .person-chip--lifted { opacity: 0.35; }
-.person-chip__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; flex-direction: column; text-align: left; }
+.person-chip__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: baseline; gap: 4px; text-align: left; }
+.person-chip .hd-avatar { width: 22px; height: 22px; font-size: 8.5px; }
 .person-chip__name small { font: 500 11px/1.2 var(--font-ui); color: var(--ink-3); }
 
-/* Seats of a car: driver first, then passengers, then free seats — two per row. */
-.car-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.car-seats > .person-chip { width: 100%; }
+/* Seats of a car: driver first, then passengers, then free seats — compact chips that wrap. */
+.car-seats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .car-seat {
-  display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0;
-  padding: 5px 12px 5px 5px; border-radius: var(--radius-pill); font: 600 14px/1.2 var(--font-ui);
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; min-width: 0;
+  padding: 3px 10px 3px 3px; border-radius: var(--radius-pill); font: 600 13px/1.2 var(--font-ui);
 }
 .car-seat--driver { background: var(--paper); border: var(--border); }
-.car-seat--missing { justify-content: center; color: var(--terracotta-deep); border-style: dashed; padding-left: 12px; }
+.car-seat--missing { justify-content: center; color: var(--terracotta-deep); border-style: dashed; padding-left: 10px; }
 .car-seat--free {
   justify-content: center; border: 1.5px dashed var(--ink-3); background: transparent;
-  color: var(--ink-3); font-weight: 500; padding-left: 12px;
+  color: var(--ink-3); font-weight: 500; padding-left: 10px;
 }
 button.car-seat--free { cursor: pointer; }
 button.car-seat--free:hover { color: var(--ink); border-color: var(--ink); }
@@ -206,7 +206,6 @@ button.car-seat--free:hover { color: var(--ink); border-color: var(--ink); }
 .drop-zone--blocked > .hd-slip { outline: 3px solid var(--ink-3); outline-offset: 3px; opacity: 0.6; }
 /* Free seat as its own slot: lights up like the driver's seat when the person is near it. */
 .seat-slot { border-radius: var(--radius-pill); display: flex; }
-.seat-slot > * { flex: 1; min-width: 0; }
 .seat-slot.drop-zone--over .car-seat--free { border: 1.5px solid var(--terracotta-ink); background: var(--terracotta-tint); color: var(--terracotta-deep); font-weight: 600; }
 
 .person-drag-ghost {
@@ -219,5 +218,4 @@ body.is-dragging-person, body.is-dragging-person * { cursor: grabbing !important
 
 /* Driver's seat: its own drop zone inside the car (driver:<carId>). */
 .driver-slot { border-radius: var(--radius-pill); display: flex; }
-.driver-slot > * { flex: 1; min-width: 0; }
-.person-chip.car-seat--driver { background: var(--paper); min-height: 44px; }
+.person-chip.car-seat--driver { background: var(--paper); }

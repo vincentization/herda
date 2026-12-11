@@ -53,7 +53,7 @@ export function TripModuleLayout({ module, title, sub, children }: { module: Mod
 }
 
 /** Layout for screens reached from Extras / Profil (Admin, …): ghost back button + eyebrow, then title. */
-export function SubpageLayout({ back, backLabel, eyebrow, title, sub, children }: { back: string; backLabel: string; eyebrow?: ReactNode; title: ReactNode; sub?: ReactNode; children: ReactNode }) {
+export function SubpageLayout({ back, backLabel, eyebrow, title, sub, action, children }: { back: string; backLabel: string; eyebrow?: ReactNode; title: ReactNode; sub?: ReactNode; /** Top right, e.g. the pencil (EditButton). */ action?: ReactNode; children: ReactNode }) {
   const navigate = useNavigate()
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -69,6 +69,7 @@ export function SubpageLayout({ back, backLabel, eyebrow, title, sub, children }
             {eyebrow}
           </span>
         )}
+        {action && <span style={{ marginLeft: eyebrow ? undefined : 'auto', display: 'flex' }}>{action}</span>}
       </div>
       <Title title={title} sub={sub} />
       {children}

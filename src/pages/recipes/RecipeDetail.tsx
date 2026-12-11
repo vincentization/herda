@@ -5,7 +5,7 @@ import { useNavigate, useParams } from 'react-router'
 import { api } from '../../../convex/_generated/api'
 import { ingredientAmountText } from '../../../convex/lib/recipeFormat'
 import { SubpageLayout } from '../../components/layouts'
-import { Avatar, Button, ButtonRow, ErrorText, Loading, Sheet, Slip, SlipHead, Stack } from '../../components/ui'
+import { Avatar, Button, ButtonRow, EditButton, ErrorText, Loading, Sheet, Slip, SlipHead, Stack } from '../../components/ui'
 import { useSession } from '../../lib/session'
 import { quoted, useUndoDelete } from '../../lib/undo'
 import { AddToGroceriesForm, ServingsStepper } from './shared'
@@ -86,7 +86,9 @@ function Detail({ recipe }: { recipe: RecipeDetail }) {
   const meta = [recipe.category, recipe.tripName && `aus ${recipe.tripName}`].filter(Boolean).join(' · ')
 
   return (
-    <SubpageLayout back="/extras/rezepte" backLabel="Herdenrezepte" eyebrow={recipe.category ?? undefined} title={recipe.title}>
+    <SubpageLayout back="/extras/rezepte" backLabel="Herdenrezepte" eyebrow={recipe.category ?? undefined} title={recipe.title}
+      action={recipe.canEdit ? <EditButton onClick={() => navigate(`/extras/rezepte/${recipe.id}/bearbeiten`)} /> : undefined}
+    >
       <div style={{ padding: '10px 20px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
         {recipe.createdBy && <Avatar person={recipe.createdBy} size="sm" />}
         <span className="rc-hint">
@@ -147,7 +149,6 @@ function Detail({ recipe }: { recipe: RecipeDetail }) {
 
         <ErrorText>{error}</ErrorText>
         <ButtonRow>
-          {recipe.canEdit && <Button onClick={() => navigate(`/extras/rezepte/${recipe.id}/bearbeiten`)}>Bearbeiten</Button>}
           {writableTrip && <Button onClick={() => void doDuplicate()}>Kopieren</Button>}
           {recipe.canEdit && (
             <Button variant="ghost" onClick={doDelete}>
