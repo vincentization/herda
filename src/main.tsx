@@ -6,6 +6,10 @@ import { ConvexAuthProvider } from '@convex-dev/auth/react'
 import { api } from '../convex/_generated/api'
 import './index.css'
 import App from './App.tsx'
+import { setupServiceWorker } from './lib/registerSW'
+import './lib/install'
+
+setupServiceWorker()
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string)
 
