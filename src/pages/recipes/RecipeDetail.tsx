@@ -87,7 +87,7 @@ function Detail({ recipe }: { recipe: RecipeDetail }) {
 
   return (
     <SubpageLayout back="/extras/rezepte" backLabel="Herdenrezepte" eyebrow={recipe.category ?? undefined} title={recipe.title}
-      action={recipe.canEdit ? <EditButton onClick={() => navigate(`/extras/rezepte/${recipe.id}/bearbeiten`)} /> : undefined}
+      action={recipe.canEdit ? <EditButton glass onClick={() => navigate(`/extras/rezepte/${recipe.id}/bearbeiten`)} /> : undefined}
     >
       <div style={{ padding: '10px 20px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
         {recipe.createdBy && <Avatar person={recipe.createdBy} size="sm" />}

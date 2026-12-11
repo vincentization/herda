@@ -405,10 +405,10 @@ export function ErrorText({ children }: { children: ReactNode }) {
 }
 
 /** Pencil icon button ("Bearbeiten"), top right of a card: Küchendienst meals, Fahrzeuge. */
-export function EditButton({ onClick, label = 'Bearbeiten' }: { onClick: () => void; label?: string }) {
+export function EditButton({ onClick, label = 'Bearbeiten', glass }: { onClick: () => void; label?: string; /** Round glass button for the spoke nav bar. */ glass?: boolean }) {
   return (
-    <button type="button" className="hd-btn hd-btn--ghost hd-btn--sm" onClick={onClick} aria-label={label} title={label} style={{ padding: 6, flex: 'none' }}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <button type="button" className={glass ? 'glass-btn' : 'hd-btn hd-btn--ghost hd-btn--sm'} onClick={onClick} aria-label={label} title={label} style={glass ? undefined : { padding: 6, flex: 'none' }}>
+      <svg width={glass ? 18 : 16} height={glass ? 18 : 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
         <path d="m15 5 4 4" />
       </svg>

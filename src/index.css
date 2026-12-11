@@ -93,6 +93,52 @@ img, video, canvas { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .app-nav::after, .app-nav[data-dir="left"]::after, .app-nav__item { transition: none; }
 }
+/* Spoke screens: iOS 26-style nav bar. Round glass back button in the app's pill material (see .app-nav),
+   inline title + scroll-edge fade once the large title has scrolled under the bar. */
+.nav-bar {
+  position: sticky; top: 0; z-index: 15;
+  margin-top: calc(-1 * env(safe-area-inset-top)); padding: calc(6px + env(safe-area-inset-top)) 12px 8px;
+  display: flex; align-items: flex-start; gap: 12px;
+}
+.nav-bar[data-compact] { align-items: center; }
+.nav-bar::before {
+  content: ""; position: absolute; inset: 0 0 -24px; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--paper) 35%, rgba(244, 238, 226, .8) 65%, rgba(244, 238, 226, 0));
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.nav-bar[data-compact]::before { opacity: 1; }
+.nav-bar > .glass-btn, .nav-bar__actions { flex: none; margin-top: -5px; } /* centred on the first 34px title line */
+.nav-bar:has(.nav-bar__eyebrow) > .glass-btn, .nav-bar:has(.nav-bar__eyebrow) .nav-bar__actions { margin-top: 14px; } /* + eyebrow 16px + 3px */
+.nav-bar[data-compact] > .glass-btn, .nav-bar[data-compact] .nav-bar__actions { margin-top: 0; }
+.nav-bar__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.nav-bar__eyebrow {
+  max-height: 16px; margin-bottom: 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  transition: max-height .2s, margin .2s, opacity .2s;
+}
+.nav-bar[data-compact] .nav-bar__eyebrow { max-height: 0; margin-bottom: 0; opacity: 0; }
+.nav-bar__title {
+  margin: 0; font: var(--type-display-l); text-wrap: balance;
+  transition: font-size .2s;
+}
+.nav-bar[data-compact] .nav-bar__title { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-bar__actions { display: flex; align-items: center; gap: 8px; }
+.glass-btn {
+  width: 44px; height: 44px; border-radius: 999px; box-sizing: border-box; padding: 0;
+  display: grid; place-items: center; cursor: pointer; color: var(--ink);
+  border: 1.5px solid var(--ink); background: rgba(255, 252, 245, .66);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform .18s cubic-bezier(.3, 1.4, .5, 1), box-shadow .18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.glass-btn svg { margin-left: -2px; }
+.glass-btn:hover { background: rgba(255, 252, 245, .9); }
+.glass-btn:active { transform: translate(2px, 2px) scale(.94); box-shadow: 0 0 0 var(--ink); }
+.glass-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.spoke-screen { background: var(--paper); min-height: 100%; }
+.spoke-screen--dragging { box-shadow: -10px 0 24px rgba(31, 27, 22, .14); will-change: transform; }
 .hide-scrollbar { scrollbar-width: none; }
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 
