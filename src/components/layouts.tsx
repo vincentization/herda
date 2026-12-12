@@ -175,7 +175,7 @@ export function SubpageLayout({ back, backLabel, eyebrow, title, sub, action, ch
 /** Wordmark header used on Übersicht / Extras / Profil. */
 export function TopBar({ right }: { right?: ReactNode }) {
   return (
-    <div style={{ position: 'relative', padding: '6px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 42 }}>
+    <div style={{ position: 'relative', padding: 'var(--top-gap) 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 42 }}>
       <span className="hd-wordmark">herda</span>
       {right}
     </div>

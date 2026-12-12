@@ -71,7 +71,7 @@ export default function ProfileEditPage() {
   return (
     <>
       {onboarding ? (
-        <div style={{ padding: '6px 20px 0', minHeight: 42, display: 'flex', alignItems: 'center' }}>
+        <div style={{ padding: 'var(--top-gap) 20px 0', minHeight: 42, display: 'flex', alignItems: 'center' }}>
           <span className="hd-wordmark">herda</span>
         </div>
       ) : (

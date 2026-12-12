@@ -40,6 +40,11 @@ input[type="date"], input[type="time"], input[type="datetime-local"] {
 input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
 img, video, canvas { max-width: 100%; }
 
+:root {
+  /* iOS 26 softens everything just below the status bar (scroll-edge blur/fade, a bit deeper than the
+     safe area). Top bars start this far below the safe area so logo and buttons stay clear of it. */
+  --top-gap: 16px;
+}
 .app {
   width: 100%;
   max-width: 480px;
@@ -97,7 +102,7 @@ img, video, canvas { max-width: 100%; }
    inline title + scroll-edge fade once the large title has scrolled under the bar. */
 .nav-bar {
   position: sticky; top: 0; z-index: 15;
-  margin-top: calc(-1 * env(safe-area-inset-top)); padding: calc(6px + env(safe-area-inset-top)) 12px 8px;
+  margin-top: calc(-1 * env(safe-area-inset-top)); padding: calc(var(--top-gap) + env(safe-area-inset-top)) 12px 8px;
   display: flex; align-items: flex-start; gap: 12px;
 }
 .nav-bar[data-compact] { align-items: center; }
