@@ -4,17 +4,18 @@ import { Navigate } from 'react-router'
 import { useMutation, useQuery } from 'convex/react'
 import { ConvexError } from 'convex/values'
 import { api } from '../../convex/_generated/api'
+import type { FunctionReturnType } from 'convex/server'
 import type { Id } from '../../convex/_generated/dataModel'
 import { TripModuleLayout } from '../components/layouts'
-import { Avatar, Button, ButtonRow, Chip, ErrorText, Field, Loading, Segmented, Sheet, Slip, Stack, TextField, type Color, type DogLook } from '../components/ui'
+import { Avatar, Button, ButtonRow, Chip, ErrorText, Eyebrow, Field, Loading, Segmented, Sheet, Slip, Stack, TextField, type Color, type DogLook } from '../components/ui'
 import { DOG_LOOKS } from '../lib/dogHeads'
 import { useIsOrga, useSession, type ActiveTrip } from '../lib/session'
 
 type Companion = 'kind' | 'hund'
 type OpenName = { id: Id<'users'>; name: string; color: Color; companion?: Companion | null; dogLook?: DogLook | null }
+type Member = FunctionReturnType<typeof api.crew.list>['members'][number]
 
 const COMPANION_LABEL: Record<Companion, string> = { kind: 'Kind', hund: 'Hund' }
-
 
 function errorText(e: unknown): string {
   return e instanceof ConvexError && typeof e.data === 'string' ? e.data : 'Das hat nicht geklappt. Versuch es nochmal.'
@@ -30,8 +31,7 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
   const crew = useQuery(api.crew.list, { tripId: trip.id })
   const [copied, setCopied] = useState(false)
   const [adding, setAdding] = useState(false)
-  const [editing, setEditing] = useState<OpenName | null>(null)
-  const [guest, setGuest] = useState<OpenName | null>(null)
+  const [open, setOpen] = useState<Member | null>(null)
   const isOrga = useIsOrga()
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -54,6 +54,10 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
       // Clipboard not available (e.g. insecure context): nothing to do.
     }
   }
+
+  const guests = crew ? crew.members.filter((m) => m.status === 'gast') : []
+  // Names nobody has picked yet: anyone may edit them. Everyone else: only the Orga (status, Mail, entfernen).
+  const canOpen = (m: Member) => !trip.archived && (!!m.placeholder || (isOrga && !m.isSelf))
 
   const sub = crew
     ? [
@@ -87,43 +91,16 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
         <Loading />
       ) : (
         <Stack>
-          <div className="hd-slip" style={{ padding: '6px 14px' }}>
-            {crew.members.map((m) => {
-              // Only two things per person: registered or not, and who is Orga.
-              // Kinder and Hunde show what they are instead.
-              const registered = !m.placeholder
-              const status = m.companion ? COMPANION_LABEL[m.companion] : registered ? 'Registriert' : 'Noch nicht registriert'
-              const openName = m.placeholder ? { id: m.person.id, name: m.placeholder.name, color: m.person.color, companion: m.companion, dogLook: m.person.dogLook } : null
-              const guestOf = m.status === 'gast' && isOrga && !m.isSelf ? { id: m.person.id, name: m.person.name, color: m.person.color } : null
-              const content = (
-                <>
-                  <Avatar person={m.person} size="lg" />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ font: '500 14px var(--font-ui)' }}>{m.isSelf ? `${m.person.name} (du)` : m.person.name}</div>
-                    <div style={{ font: 'var(--type-caption)', color: registered || m.companion ? 'var(--ink-3)' : 'var(--terracotta-deep)' }}>{status}</div>
-                  </div>
-                  {m.tag === 'Orga' && <Chip tone="quiet">Orga</Chip>}
-                </>
-              )
-              if ((!openName && !guestOf) || trip.archived) {
-                return (
-                  <div key={m.person.id} style={rowStyle}>
-                    {content}
-                  </div>
-                )
-              }
-              return (
-                <button
-                  key={m.person.id}
-                  type="button"
-                  onClick={() => (openName ? setEditing(openName) : setGuest(guestOf))}
-                  style={{ ...rowStyle, width: '100%', background: 'none', border: 'none', borderBottom: rowStyle.borderBottom, textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
-                >
-                  {content}
-                </button>
-              )
-            })}
-          </div>
+          <MemberList members={crew.members.filter((m) => m.status !== 'gast')} canOpen={canOpen} onOpen={setOpen} />
+          {guests.length > 0 && (
+            <div>
+              <Eyebrow style={{ padding: '0 4px 8px' }}>Gäste · {guests.length}</Eyebrow>
+              <MemberList members={guests} canOpen={canOpen} onOpen={setOpen} />
+              <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)', padding: '8px 4px 0', textWrap: 'pretty' }}>
+                Über den Link dazugekommen, aber nicht auf der Liste der Orga. Zählen bei Küchendienst, Brötchen und Plätzen erst mit, wenn die Orga sie aufnimmt.
+              </div>
+            </div>
+          )}
           {notice && <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)' }}>{notice}</div>}
           {!trip.archived && (
             <ButtonRow>
@@ -135,8 +112,7 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
         </Stack>
       )}
       {adding && <AddSheet tripId={trip.id} onClose={() => setAdding(false)} onDone={(msg) => { setAdding(false); setNotice(msg) }} />}
-      {guest && <GuestSheet tripId={trip.id} person={guest} onClose={() => setGuest(null)} onDone={(msg) => { setGuest(null); setNotice(msg) }} />}
-      {editing && <EditSheet tripId={trip.id} person={editing} modules={trip.modules} onClose={() => setEditing(null)} />}
+      {open && <PersonSheet tripId={trip.id} member={open} isOrga={isOrga} onClose={() => setOpen(null)} onDone={(msg) => { setOpen(null); setNotice(msg) }} />}
     </TripModuleLayout>
   )
 }
@@ -207,54 +183,71 @@ function AddSheet({ tripId, onClose, onDone }: { tripId: Id<'trips'>; onClose: (
   )
 }
 
-function GuestSheet({ tripId, person, onClose, onDone }: { tripId: Id<'trips'>; person: OpenName; onClose: () => void; onDone: (notice: string) => void }) {
-  const makeParticipant = useMutation(api.standIns.makeParticipant)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function promote() {
-    setBusy(true)
-    setError(null)
-    try {
-      await makeParticipant({ tripId, userId: person.id })
-      onDone(`${person.name} ist jetzt Teilnehmer und zählt bei der Planung mit.`)
-    } catch (err) {
-      setError(errorText(err))
-      setBusy(false)
-    }
-  }
-
+/** Rows of die Herde (or of the Gäste): avatar, name, what they are, Orga / Gast. */
+function MemberList({ members, canOpen, onOpen }: { members: Member[]; canOpen: (m: Member) => boolean; onOpen: (m: Member) => void }) {
   return (
-    <Sheet title={person.name} onClose={onClose}>
-      <Slip style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)' }}>
-          {person.name} ist über den Link als Gast dazugekommen und zählt bei Küchendienst, Brötchen und Plätzen noch nicht mit.
-        </div>
-        <ErrorText>{error}</ErrorText>
-        <ButtonRow>
-          <Button variant="primary" disabled={busy} onClick={() => void promote()}>
-            Als Teilnehmer aufnehmen
-          </Button>
-        </ButtonRow>
-      </Slip>
-    </Sheet>
+    <div className="hd-slip" style={{ padding: '6px 14px' }}>
+      {members.map((m) => {
+        // Only two things per person: registered or not, and who is Orga. Kinder and Hunde show what they are instead.
+        const registered = !m.placeholder
+        const status = m.companion ? COMPANION_LABEL[m.companion] : registered ? 'Registriert' : 'Noch nicht registriert'
+        const content = (
+          <>
+            <Avatar person={m.person} size="lg" />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ font: '500 14px var(--font-ui)' }}>{m.isSelf ? `${m.person.name} (du)` : m.person.name}</div>
+              <div style={{ font: 'var(--type-caption)', color: registered || m.companion ? 'var(--ink-3)' : 'var(--terracotta-deep)' }}>{status}</div>
+            </div>
+            {m.tag === 'Orga' && <Chip tone="quiet">Orga</Chip>}
+            {m.status === 'gast' && <Chip tone="tint">Gast</Chip>}
+          </>
+        )
+        if (!canOpen(m)) {
+          return (
+            <div key={m.person.id} style={rowStyle}>
+              {content}
+            </div>
+          )
+        }
+        return (
+          <button
+            key={m.person.id}
+            type="button"
+            onClick={() => onOpen(m)}
+            style={{ ...rowStyle, width: '100%', background: 'none', border: 'none', borderBottom: rowStyle.borderBottom, textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
+          >
+            {content}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
-function EditSheet({ tripId, person, modules, onClose }: { tripId: Id<'trips'>; person: OpenName; modules: { rides: boolean; stay: boolean }; onClose: () => void }) {
+/**
+ * A person of die Herde. Names nobody has picked yet: rename (and a Hund's head). Registered people
+ * (Orga only): their Mail, and Gäste can be taken in as Teilnehmer. The Orga can remove anyone but themselves;
+ * other members only names nobody has picked yet.
+ */
+function PersonSheet({ tripId, member, isOrga, onClose, onDone }: { tripId: Id<'trips'>; member: Member; isOrga: boolean; onClose: () => void; onDone: (notice: string) => void }) {
   const rename = useMutation(api.standIns.rename)
-  const remove = useMutation(api.standIns.remove)
+  const removePlaceholder = useMutation(api.standIns.remove)
+  const removeMember = useMutation(api.crew.removeMember)
+  const makeParticipant = useMutation(api.standIns.makeParticipant)
+  const person: OpenName = { id: member.person.id, name: member.placeholder?.name ?? member.person.name, color: member.person.color, companion: member.companion, dogLook: member.person.dogLook }
   const [name, setName] = useState(person.name)
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const guest = member.status === 'gast'
 
-  async function run(action: () => Promise<null>) {
+  async function run(action: () => Promise<null>, notice: string | null) {
     setBusy(true)
     setError(null)
     try {
       await action()
-      onClose()
+      if (notice) onDone(notice)
+      else onClose()
     } catch (err) {
       setError(errorText(err))
       setBusy(false)
@@ -264,31 +257,63 @@ function EditSheet({ tripId, person, modules, onClose }: { tripId: Id<'trips'>; 
   function save(e: FormEvent) {
     e.preventDefault()
     if (!name.trim()) return
-    void run(() => rename({ tripId, userId: person.id, name: name.trim() }))
+    void run(() => rename({ tripId, userId: person.id, name: name.trim() }), null)
   }
+
+  const remove = () =>
+    run(
+      () => (isOrga ? removeMember({ tripId, userId: person.id }) : removePlaceholder({ tripId, userId: person.id })),
+      `${person.name} ist nicht mehr in der Herde.`,
+    )
+
+  const caption = member.placeholder
+    ? person.companion
+      ? `${COMPANION_LABEL[person.companion]} · fährt mit, macht keinen Küchendienst.`
+      : 'Noch nicht angemeldet. Wer sich über den Link anmeldet und diesen Namen wählt, übernimmt Zimmer, Platz und Dienste.'
+    : guest
+      ? `${person.name} ist über den Link als Gast dazugekommen und zählt bei Küchendienst, Brötchen und Plätzen noch nicht mit.`
+      : member.role === 'orga'
+        ? 'Registriert · im Orga-Team.'
+        : 'Registriert.'
 
   return (
     <Sheet title={person.name} onClose={onClose}>
       <form onSubmit={save}>
         <Slip style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <TextField label="Name" value={name} onChange={setName} autoComplete="off" />
-          <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>
-            {person.companion
-              ? `${COMPANION_LABEL[person.companion]} · fährt mit, macht keinen Küchendienst.`
-              : 'Noch nicht angemeldet. Wer sich über den Link anmeldet und diesen Namen wählt, übernimmt Zimmer, Platz und Dienste.'}
-          </div>
-          <ButtonRow>
-            <Button type="submit" variant="primary" disabled={busy || !name.trim() || name.trim() === person.name}>
-              Namen speichern
-            </Button>
-          </ButtonRow>
-          {person.companion === 'hund' && <DogLookPicker tripId={tripId} person={person} onError={setError} />}
-          <Placement tripId={tripId} userId={person.id} modules={modules} onError={setError} />
+          {member.placeholder && <TextField label="Name" value={name} onChange={setName} autoComplete="off" />}
+          <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)', textWrap: 'pretty' }}>{caption}</div>
+          {member.email && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={{ font: '600 12px var(--font-ui)', color: 'var(--ink-2)' }}>E-Mail</span>
+              <a href={`mailto:${member.email}`} style={{ font: 'var(--type-body-s)', color: 'var(--ink)', overflowWrap: 'anywhere' }}>
+                {member.email}
+              </a>
+            </div>
+          )}
+          {member.placeholder && (
+            <ButtonRow>
+              <Button type="submit" variant="primary" disabled={busy || !name.trim() || name.trim() === person.name}>
+                Namen speichern
+              </Button>
+            </ButtonRow>
+          )}
+          {guest && isOrga && (
+            <ButtonRow>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onClick={() => void run(() => makeParticipant({ tripId, userId: person.id }), `${person.name} ist jetzt Teilnehmer und zählt bei der Planung mit.`)}
+              >
+                Als Teilnehmer aufnehmen
+              </Button>
+            </ButtonRow>
+          )}
+          {member.placeholder && person.companion === 'hund' && <DogLookPicker tripId={tripId} person={person} onError={setError} />}
           <ErrorText>{error}</ErrorText>
           <ButtonRow>
             {confirmDelete ? (
-              <Button disabled={busy} onClick={() => void run(() => remove({ tripId, userId: person.id }))}>
-                Wirklich löschen
+              <Button disabled={busy} onClick={() => void remove()}>
+                Wirklich entfernen
               </Button>
             ) : (
               <Button variant="ghost" disabled={busy} onClick={() => setConfirmDelete(true)}>
@@ -296,6 +321,11 @@ function EditSheet({ tripId, person, modules, onClose }: { tripId: Id<'trips'>; 
               </Button>
             )}
           </ButtonRow>
+          {confirmDelete && !member.placeholder && (
+            <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)', textWrap: 'pretty' }}>
+              Platz im Auto, Bett, Dienste und Mitbringsel werden frei. Fährt {person.name} ein Auto, bleibt es mit „Fahrer gesucht“. Das Konto bleibt bestehen.
+            </div>
+          )}
         </Slip>
       </form>
     </Sheet>
@@ -350,58 +380,5 @@ function DogLookPicker({ tripId, person, onError }: { tripId: Id<'trips'>; perso
         })}
       </div>
     </div>
-  )
-}
-
-function Placement({ tripId, userId, modules, onError }: { tripId: Id<'trips'>; userId: Id<'users'>; modules: { rides: boolean; stay: boolean }; onError: (e: string | null) => void }) {
-  const data = useQuery(api.standIns.placement, { tripId, userId })
-  const setRoom = useMutation(api.standIns.setRoom)
-  const setCar = useMutation(api.standIns.setCar)
-  if (!data || (!modules.stay && !modules.rides)) return null
-
-  async function run(action: () => Promise<null>) {
-    onError(null)
-    try {
-      await action()
-    } catch (err) {
-      onError(errorText(err))
-    }
-  }
-
-  return (
-    <>
-      {modules.stay && data.rooms.length > 0 && (
-        <Field label="Zimmer">
-          <select
-            className="hd-input"
-            value={data.roomId ?? ''}
-            onChange={(e) => void run(() => setRoom({ tripId, userId, roomId: (e.target.value || null) as Id<'rooms'> | null }))}
-          >
-            <option value="">Noch kein Bett</option>
-            {data.rooms.map((r) => (
-              <option key={r.id} value={r.id} disabled={r.free === 0 && r.id !== data.roomId}>
-                {r.name} {r.id === data.roomId ? '' : `(${r.free} frei)`}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
-      {modules.rides && data.cars.length > 0 && !data.drives && (
-        <Field label="Mitfahren bei">
-          <select
-            className="hd-input"
-            value={data.carId ?? ''}
-            onChange={(e) => void run(() => setCar({ tripId, userId, carId: (e.target.value || null) as Id<'cars'> | null }))}
-          >
-            <option value="">Noch kein Platz</option>
-            {data.cars.map((c) => (
-              <option key={c.id} value={c.id} disabled={c.free === 0 && c.id !== data.carId}>
-                {c.name} {c.id === data.carId ? '' : `(${c.free} frei)`}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
-    </>
   )
 }

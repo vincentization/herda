@@ -185,3 +185,31 @@ describe("Kinder und Hunde", () => {
     await expect(as(neu).mutation(api.standIns.claim, { tripId, userId: mia })).rejects.toThrow();
   });
 });
+
+describe("Herde: Orga entfernt Personen", () => {
+  test("Gast wird entfernt, sein Auto bleibt mit Fahrer gesucht; nur die Orga sieht Mailadressen", async () => {
+    const { t, orga, tripId, as, newUser } = await setup();
+    const gast = await newUser("gast@x.ch");
+    await as(gast).mutation(api.invitations.joinByCode, { code: "ski-26" });
+    await as(gast).mutation(api.standIns.joinAsGuest, { tripId, name: "Gina Gast" });
+    const carId = await t.run((ctx) => ctx.db.insert("cars", { tripId, driverId: gast, name: "Ginas Auto", from: "Bern", seats: 4 }));
+
+    const forGuest = await as(gast).query(api.crew.list, { tripId });
+    expect(forGuest.members.every((m) => m.email === null)).toBe(true);
+    const forOrga = await as(orga).query(api.crew.list, { tripId });
+    expect(forOrga.members.find((m) => m.person.id === gast)).toMatchObject({ status: "gast", email: "gast@x.ch" });
+
+    await expect(as(gast).mutation(api.crew.removeMember, { tripId, userId: orga })).rejects.toThrow("Orga");
+    await expect(as(orga).mutation(api.crew.removeMember, { tripId, userId: orga })).rejects.toThrow("selbst");
+    await as(orga).mutation(api.crew.removeMember, { tripId, userId: gast });
+
+    const after = await as(orga).query(api.crew.list, { tripId });
+    expect(after.members.some((m) => m.person.id === gast)).toBe(false);
+    await t.run(async (ctx) => {
+      expect((await ctx.db.get("cars", carId))?.driverId).toBeUndefined();
+      const user = await ctx.db.get("users", gast);
+      expect(user).not.toBeNull(); // the account stays
+      expect(user?.activeTripId).toBeUndefined();
+    });
+  });
+});
