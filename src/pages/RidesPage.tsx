@@ -310,11 +310,9 @@ function Board({ me, trip, data, error, setError, move, canDrop }: {
                     // Each free seat is a slot of the car: it lights up when a person is dragged near it.
                     <Zone key={`free-${i}`} target={`${target}#${i}`} slot className="seat-slot">
                       {canTake ? (
-                        <button type="button" className="car-seat car-seat--free" onClick={() => void run(() => takeSeat({ carId: car.id }))}>
-                          Platz nehmen
-                        </button>
+                        <button type="button" className="car-seat car-seat--free" aria-label="Platz nehmen" title="Platz nehmen" onClick={() => void run(() => takeSeat({ carId: car.id }))} />
                       ) : (
-                        <div className="car-seat car-seat--free">frei</div>
+                        <div className="car-seat car-seat--free" aria-label="Freier Platz" role="img" />
                       )}
                     </Zone>
                   ))}

@@ -198,6 +198,7 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
                   <Tile title="Unterkunft" onClick={() => navigate('/unterkunft')}>
                     {data.stay.name && <div style={{ font: 'var(--type-caption)', color: 'var(--ink-2)', marginTop: 8 }}>{data.stay.name}</div>}
                     {stayLine && <div style={{ font: '600 13px/1.4 var(--font-ui)', marginTop: 2 }}>{stayLine}</div>}
+                    {!data.stay.name && !stayLine && <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)', marginTop: 8 }}>Noch keine Infos zur Unterkunft</div>}
                   </Tile>
                 )}
               </Grid2>
@@ -358,7 +359,8 @@ function TodaySlip({
 
 function Tile({ title, onClick, children }: { title: string; onClick: () => void; children?: ReactNode }) {
   return (
-    <Slip onClick={onClick} style={{ padding: 14 }}>
+    // Flex column from the top: a button centres its content vertically when the grid row stretches it.
+    <Slip onClick={onClick} style={{ padding: 14, display: 'flex', flexDirection: 'column', justifyContent: 'flex-start' }}>
       <div className="hd-slip__title">{title}</div>
       {children}
     </Slip>

@@ -34,7 +34,8 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
     const url = `${window.location.origin}/j/${trip.joinCode}`
     if (navigator.share) {
       try {
-        await navigator.share({ title: trip.name, text: `Komm zu „${trip.name}“ auf herda:`, url })
+        // Only the URL: extra text ends up in the copied value and breaks pasting it into a browser.
+        await navigator.share({ url })
         return
       } catch (e) {
         if (e instanceof DOMException && e.name === 'AbortError') return

@@ -150,14 +150,14 @@ function useSwipeBack(ref: RefObject<HTMLElement | null>, onBack: () => void) {
 
 /**
  * Layout for trip modules (Wer fährt, Einkauf, Mitbringliste, Küchendienst, Unterkunft, Herde, Galerie):
- * spokes of the Reise hub, so a back bar to Übersicht with the trip name as eyebrow.
+ * spokes of the Reise hub, so a back bar to Übersicht; no eyebrow, the title sits level with the back button.
  * Redirects home when there is no active trip or the module is switched off.
  */
 export function TripModuleLayout({ module, title, sub, children }: { module: ModuleKey; title: ReactNode; sub?: ReactNode; children: ReactNode }) {
   const { trip } = useSession()
   if (!trip || !trip.modules[module]) return <Navigate to="/" replace />
   return (
-    <SpokeScreen back="/" backLabel="Reise" eyebrow={trip.name} title={title} sub={sub}>
+    <SpokeScreen back="/" backLabel="Reise" title={title} sub={sub}>
       {children}
     </SpokeScreen>
   )
