@@ -4,6 +4,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useConvexAuth, useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import { useAppBadge, useInboxCount } from '../lib/notifications'
+import { pendingJoin } from '../lib/pendingJoin'
 import { NAV_TABS, tabOf } from '../lib/routes'
 import { SessionContext } from '../lib/session'
 import { ClaimScreen } from './ClaimScreen'
@@ -51,6 +52,9 @@ function SignedIn() {
 
   if (me === undefined || trip === undefined || (trip && claim === undefined)) return <div className="app"><Loading /></div>
   if (me === null) return <Navigate to="/anmelden" replace />
+  // Signed in after opening a trip link (e.g. the mail's link in a new tab, where ?next= is gone): finish joining.
+  const join = pendingJoin()
+  if (join) return <Navigate to={`/j/${encodeURIComponent(join)}`} replace />
   // Before onboarding: picking a name (or entering one as Gast) also sets the account's name.
   if (trip && claim) return <ClaimScreen tripId={trip.id} tripName={claim.tripName} people={claim.people} myName={me.fullName} />
   if (me.needsOnboarding && pathname !== '/profil/bearbeiten') return <Navigate to="/profil/bearbeiten?willkommen=1" replace />

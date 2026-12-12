@@ -1,9 +1,13 @@
 // Herda design-system components (React ports of _ds/herda-design-system + patterns used in "Herda App v4 DE").
 // Every component maps onto the hd-* classes in src/styles/components.css.
 import type { CSSProperties, ReactNode } from 'react'
+import { DOG_HEAD_PATHS, KID_HEAD_PATH, type DogLook } from '../lib/dogHeads'
+
+export type { DogLook }
 
 export type Color = 'terracotta' | 'sage' | 'mustard' | 'lake' | 'plum' | 'khaki'
-export type Person = { id: string; name: string; initials: string; color: Color }
+export type Companion = 'kind' | 'hund'
+export type Person = { id: string; name: string; initials: string; color: Color; companion?: Companion | null; dogLook?: DogLook | null }
 
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(' ')
 
@@ -172,15 +176,33 @@ export function StatTile({ value, label, center, style }: { value: ReactNode; la
 
 /* ---------- People ---------- */
 
-export function Avatar({ person, size = 'md', style }: { person: Pick<Person, 'initials' | 'color'>; size?: 'sm' | 'md' | 'lg'; style?: CSSProperties }) {
+type AvatarPerson = Pick<Person, 'initials' | 'color'> & { companion?: Companion | null; dogLook?: DogLook | null }
+
+/** Kinder and Hunde: a silhouette head instead of initials. Hunde pick theirs in die Herde (Labrador by default). */
+export function CompanionIcon({ companion, dogLook, size = 16 }: { companion: Companion; dogLook?: DogLook | null; size?: number | string }) {
   return (
-    <span className={cx('hd-avatar', 'hd-avatar--' + person.color, size === 'sm' && 'hd-avatar--s', size === 'lg' && 'hd-avatar--l')} style={style}>
-      {person.initials}
+    <svg width={size} height={size} viewBox="0 0 100 100" fill="currentColor" fillRule="evenodd" aria-hidden="true">
+      <path d={companion === 'hund' ? DOG_HEAD_PATHS[dogLook ?? 'labrador'] : KID_HEAD_PATH} />
+    </svg>
+  )
+}
+
+const COMPANION_NAME: Record<Companion, string> = { kind: 'Kind', hund: 'Hund' }
+
+export function Avatar({ person, size = 'md', style }: { person: AvatarPerson; size?: 'sm' | 'md' | 'lg'; style?: CSSProperties }) {
+  const companion = person.companion
+  return (
+    <span
+      className={cx('hd-avatar', 'hd-avatar--' + person.color, size === 'sm' && 'hd-avatar--s', size === 'lg' && 'hd-avatar--l', companion && 'hd-avatar--companion')}
+      style={style}
+      title={companion ? COMPANION_NAME[companion] : undefined}
+    >
+      {companion ? <CompanionIcon companion={companion} dogLook={person.dogLook} size="66%" /> : person.initials}
     </span>
   )
 }
 
-export function AvatarStack({ people, size = 'sm' }: { people: Array<Pick<Person, 'initials' | 'color'> & { id?: string }>; size?: 'sm' | 'md' | 'lg' }) {
+export function AvatarStack({ people, size = 'sm' }: { people: Array<AvatarPerson & { id?: string }>; size?: 'sm' | 'md' | 'lg' }) {
   return (
     <span className="hd-avatar-stack">
       {people.map((p, i) => (
@@ -193,15 +215,18 @@ export function AvatarStack({ people, size = 'sm' }: { people: Array<Pick<Person
 const INK_TEXT: Record<string, boolean> = { sage: true, mustard: true }
 
 /** Car seats / beds as circles — filled with the person's colour, empty = paper. */
-export function SeatRow({ seats, size = 'md', onSeatClick }: { seats: Array<Pick<Person, 'initials' | 'color'> | null>; size?: 'md' | 'lg'; onSeatClick?: (index: number) => void }) {
+export function SeatRow({ seats, size = 'md', onSeatClick }: { seats: Array<AvatarPerson | null>; size?: 'md' | 'lg'; onSeatClick?: (index: number) => void }) {
   return (
     <span className="hd-seats" style={{ gap: size === 'lg' ? 6 : 4 }}>
       {seats.map((s, i) => {
-        const style: CSSProperties = s
-          ? { background: `var(--${s.color})`, color: INK_TEXT[s.color] ? 'var(--ink)' : 'var(--paper-raised)' }
-          : { background: 'var(--paper-raised)', color: 'var(--ink)' }
+        // Kinder & Hunde: tinted like their avatar, with the head on big seats.
+        const style: CSSProperties = s?.companion
+          ? { background: `color-mix(in srgb, var(--${s.color}) 20%, var(--paper-raised))`, borderColor: `var(--${s.color})`, color: `var(--${s.color})` }
+          : s
+            ? { background: `var(--${s.color})`, color: INK_TEXT[s.color] ? 'var(--ink)' : 'var(--paper-raised)' }
+            : { background: 'var(--paper-raised)', color: 'var(--ink)' }
         const className = cx('hd-seat', size === 'lg' && 'hd-seat--l')
-        const label = size === 'lg' && s ? s.initials : ''
+        const label = size === 'lg' && s ? (s.companion ? <CompanionIcon companion={s.companion} dogLook={s.dogLook} size={17} /> : s.initials) : ''
         if (onSeatClick && !s) {
           return (
             <button key={i} type="button" className={className} style={{ ...style, cursor: 'pointer', padding: 0 }} onClick={() => onSeatClick(i)} aria-label="Platz nehmen" />
