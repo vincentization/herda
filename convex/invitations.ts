@@ -52,7 +52,7 @@ export const joinByCode = mutation({
       .query("trips")
       .withIndex("by_joinCode", (q) => q.eq("joinCode", joinCode))
       .first();
-    if (!trip || trip.archived) throw new ConvexError("Diesen Einladungscode gibt es nicht.");
+    if (!trip || trip.archived) throw new ConvexError("Diesen Reise-Link gibt es nicht.");
     const existing = await getMembership(ctx, trip._id, userId);
     if (!existing) {
       // New here: "Wer bist du?" (standIns.claimPrompt). Until they pick a name from the list

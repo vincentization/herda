@@ -51,7 +51,7 @@ export type MailContent = {
   /** Hidden preview text shown next to the subject in the inbox. */
   preheader: string;
   greeting: string;
-  /** Small caps label above the card title, e.g. "Du bist eingeladen". */
+  /** Small caps label above the card title, e.g. "Erinnerung". */
   eyebrow: string;
   /** Trip name, shown big in the card. */
   title: string;

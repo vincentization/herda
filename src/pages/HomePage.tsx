@@ -41,7 +41,7 @@ function NoTrip() {
       <div style={{ padding: '14px 20px 0' }}>
         <div style={{ font: 'var(--type-display-l)', marginTop: 6 }}>Noch keine Reise</div>
         <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 8, textWrap: 'pretty' }}>
-          Leg eine neue Reise an oder tritt mit einem Einladungscode bei.
+          Leg eine neue Reise an oder öffne den Reise-Link, den du von der Orga bekommen hast.
         </div>
         <Button variant="primary" style={{ marginTop: 18 }} onClick={() => navigate('/admin/neu')}>
           Neue Reise starten

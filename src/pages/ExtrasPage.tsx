@@ -34,7 +34,7 @@ export default function ExtrasPage() {
         <Slip onClick={() => navigate('/admin')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <div>
             <div className="hd-slip__title">Admin</div>
-            <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)', marginTop: 4 }}>Module, Einladungen, Orga-Team</div>
+            <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)', marginTop: 4 }}>Module, Reise-Link, Orga-Team</div>
           </div>
           <Chip tone="tint">Orga</Chip>
         </Slip>

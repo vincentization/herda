@@ -75,7 +75,7 @@ export default function NewTripPage() {
                 <TextField label="Start" type="date" value={startDate} onChange={setStartDate} />
                 <TextField label="Ende" type="date" value={endDate} onChange={setEndDate} />
               </Grid2>
-              <TextField label="Einladungscode" value={joinCode} onChange={(v) => setCustomCode(v.toLowerCase())} placeholder="lenzi-26" />
+              <TextField label="Code für den Reise-Link" value={joinCode} onChange={(v) => setCustomCode(v.toLowerCase())} placeholder="lenzi-26" />
               <TextField label="Splid-Link (optional)" type="url" value={splidUrl} onChange={setSplidUrl} placeholder="https://splid.app/…" />
             </div>
           </Slip>

@@ -266,8 +266,8 @@ export default function LoginPage() {
           {intent === 'signup' ? <SignUpForm email={email} setEmail={setEmail} /> : <SignInForm email={email} setEmail={setEmail} />}
         </div>
         <form onSubmit={join} className="hd-slip hd-slip--callout" style={{ boxShadow: 'none', padding: 14 }}>
-          <div className="hd-eyebrow" style={{ color: 'var(--terracotta-deep)' }}>Eingeladen worden?</div>
-          <div style={{ font: 'var(--type-body-s)', marginTop: 6 }}>Gib den Code aus deiner Einladung ein.</div>
+          <div className="hd-eyebrow" style={{ color: 'var(--terracotta-deep)' }}>Reise-Link bekommen?</div>
+          <div style={{ font: 'var(--type-body-s)', marginTop: 6 }}>Öffne einfach den Link. Oder gib hier den Code am Ende des Links ein.</div>
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <input className="hd-input" placeholder="z. B. lenzi-26" value={code} onChange={(e) => setCode(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
             <Button type="submit">Beitreten</Button>

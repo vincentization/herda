@@ -129,7 +129,7 @@ function TripSettings({ trip }: { trip: Trip }) {
           <TextField label="Start" type="date" value={startDate} onChange={setStartDate} readOnly={ro} />
           <TextField label="Ende" type="date" value={endDate} onChange={setEndDate} readOnly={ro} />
         </Grid2>
-        <TextField label="Einladungscode" value={joinCode} onChange={(v) => setJoinCode(v.toLowerCase())} readOnly={ro} />
+        <TextField label="Code für den Reise-Link" value={joinCode} onChange={(v) => setJoinCode(v.toLowerCase())} readOnly={ro} />
         <TextField label="Splid-Link" type="url" value={splidUrl} onChange={setSplidUrl} placeholder="https://splid.app/…" readOnly={ro} />
         <ErrorText>{error}</ErrorText>
         {!ro && dirty && (
