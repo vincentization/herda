@@ -1,6 +1,7 @@
 // Screen scaffolding: hub/spoke navigation. Hubs (Reise, Extras, Profil) use TopBar; every sub-screen and trip module is a spoke with an iOS 26-style nav bar (round glass back button) and swipe-back.
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
+import { skipNextTransition } from '../lib/pageTransition'
 import type { ModuleKey } from '../lib/routes'
 import { useSession } from '../lib/session'
 
@@ -125,6 +126,8 @@ function useSwipeBack(ref: RefObject<HTMLElement | null>, onBack: () => void) {
       if (commit) {
         el.style.transform = 'translate3d(100%,0,0)'
         timer = window.setTimeout(() => {
+          // The finger already moved the screen away: no slide on top of that.
+          skipNextTransition()
           onBackRef.current()
           reset()
         }, 240)
