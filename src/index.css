@@ -101,6 +101,34 @@ img, video, canvas { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .app-nav::after, .app-nav[data-dir="left"]::after, .app-nav__item { transition: none; }
 }
+/* Page transitions (TransitionRouter, lib/pageTransition): data-transition on <html> while one runs.
+   forward = hub → spoke: the new screen slides in from the right over the old one, which drifts left and dims.
+   back = spoke → hub: the old screen slides out to the right, uncovering the hub.
+   fade = switching between Reise · Extras · Profil: a short crossfade.
+   The pill nav and its fade stay put (the new, live nav shows so the indicator still slides). */
+.app-nav { view-transition-name: app-nav; }
+.app-nav-fade { view-transition-name: app-nav-fade; }
+/* A captured backdrop-filter paints its whole box, not the pill: during the transition the nav gets the colour the
+   glass has over paper instead. */
+html[data-transition] .app-nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(251, 247, 239); }
+::view-transition-old(app-nav), ::view-transition-old(app-nav-fade) { display: none; }
+::view-transition-new(app-nav), ::view-transition-new(app-nav-fade) { animation: none; }
+::view-transition-group(app-nav), ::view-transition-group(app-nav-fade) { animation: none; }
+:root { --page-slide: .36s cubic-bezier(.2, .8, .2, 1); }
+html[data-transition="fade"]::view-transition-old(root),
+html[data-transition="fade"]::view-transition-new(root) { animation-duration: .2s; animation-timing-function: ease-out; }
+html[data-transition="forward"]::view-transition-old(root) { animation: page-under var(--page-slide) both; }
+html[data-transition="forward"]::view-transition-new(root) { animation: page-in-right var(--page-slide) both; }
+html[data-transition="back"]::view-transition-old(root) { animation: page-in-right var(--page-slide) reverse both; z-index: 1; }
+html[data-transition="back"]::view-transition-new(root) { animation: page-under var(--page-slide) reverse both; }
+@keyframes page-in-right {
+  from { transform: translateX(100%); box-shadow: -8px 0 24px rgba(31, 26, 20, 0); }
+  to { transform: none; box-shadow: -8px 0 24px rgba(31, 26, 20, .14); }
+}
+@keyframes page-under {
+  from { transform: none; filter: brightness(1); }
+  to { transform: translateX(-28%); filter: brightness(.9); }
+}
 /* Spoke screens: iOS 26-style nav bar. Round glass back button in the app's pill material (see .app-nav),
    inline title + scroll-edge fade once the large title has scrolled under the bar. */
 .nav-bar {

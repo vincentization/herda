@@ -1,11 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router'
 import { ConvexReactClient } from 'convex/react'
 import { ConvexAuthProvider } from '@convex-dev/auth/react'
 import { api } from '../convex/_generated/api'
 import './index.css'
 import App from './App.tsx'
+import { TransitionRouter } from './components/TransitionRouter'
 import { setupServiceWorker } from './lib/registerSW'
 import './lib/install'
 
@@ -23,9 +23,9 @@ createRoot(document.getElementById('root')!).render(
         isAuthenticated: api.auth.isAuthenticated,
       }}
     >
-      <BrowserRouter>
+      <TransitionRouter>
         <App />
-      </BrowserRouter>
+      </TransitionRouter>
     </ConvexAuthProvider>
   </StrictMode>,
 )
