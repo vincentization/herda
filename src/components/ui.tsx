@@ -181,22 +181,23 @@ export function CompanionIcon({ companion, size = 16 }: { companion: Companion; 
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {companion === 'hund' ? (
         <>
-          {/* head with long floppy ears, eyes and nose */}
-          <path d="M7.5 10c0-3 2-5.5 4.5-5.5s4.5 2.5 4.5 5.5v4.5c0 2.8-2 5-4.5 5s-4.5-2.2-4.5-5Z" />
-          <path d="M8.2 6.8C6 5.6 3.5 6.5 3.5 9.5c0 2 .8 4 2 5.2.8.8 2 .3 2-1V10" />
-          <path d="M15.8 6.8c2.2-1.2 4.7-.3 4.7 2.7 0 2-.8 4-2 5.2-.8.8-2 .3-2-1V10" />
-          <circle cx="10.2" cy="11" r="1" fill="currentColor" stroke="none" />
-          <circle cx="13.8" cy="11" r="1" fill="currentColor" stroke="none" />
-          <ellipse cx="12" cy="15" rx="1.5" ry="1.05" fill="currentColor" stroke="none" />
+          {/* puppy: round head, long floppy ears, big eyes, nose and a little smile */}
+          <path d="M7 11.2c0-3.4 2.2-5.7 5-5.7s5 2.3 5 5.7v2.2c0 3.2-2.2 5.6-5 5.6s-5-2.4-5-5.6Z" />
+          <path d="M8.6 6.1C6.3 5.4 4.1 7 3.9 9.8c-.2 2.6.6 5 2 5.6 1 .4 1.7-.6 1.7-1.6V9.6c0-1.4.4-2.6 1-3.5Z" fill="currentColor" stroke="none" />
+          <path d="M15.4 6.1c2.3-.7 4.5.9 4.7 3.7.2 2.6-.6 5-2 5.6-1 .4-1.7-.6-1.7-1.6V9.6c0-1.4-.4-2.6-1-3.5Z" fill="currentColor" stroke="none" />
+          <circle cx="10.1" cy="11.6" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="13.9" cy="11.6" r="1.2" fill="currentColor" stroke="none" />
+          <ellipse cx="12" cy="14.5" rx="1.45" ry="1" fill="currentColor" stroke="none" />
+          <path d="M12 15.4v.7M10.8 16.4c.45.45.9.45 1.2 0 .3.45.75.45 1.2 0" strokeWidth="1.2" />
         </>
       ) : (
         <>
-          {/* round face with a curl of hair and a smile */}
-          <circle cx="12" cy="13" r="7.5" />
-          <path d="M12 5.5c-.5-1.7.6-3 2.3-3" />
-          <circle cx="9.4" cy="12.3" r="1" fill="currentColor" stroke="none" />
-          <circle cx="14.6" cy="12.3" r="1" fill="currentColor" stroke="none" />
-          <path d="M9.4 15.6c1.4 1.3 3.8 1.3 5.2 0" />
+          {/* child: round face with a fringe of hair, eyes and a smile */}
+          <circle cx="12" cy="13" r="7" />
+          <path d="M5.2 11.6C5.8 8 8.6 6 12 6s6.2 2 6.8 5.6c-2.5.2-4.9-.7-6.3-2.4-1.3 1.8-4.2 2.6-7.3 2.4Z" fill="currentColor" stroke="none" />
+          <circle cx="9.5" cy="13.6" r="1" fill="currentColor" stroke="none" />
+          <circle cx="14.5" cy="13.6" r="1" fill="currentColor" stroke="none" />
+          <path d="M10.2 16.2c1 .8 2.6.8 3.6 0" strokeWidth="1.5" />
         </>
       )}
     </svg>
