@@ -7,7 +7,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { getMembership, requireMember, requireOrga, requireWritableMember } from "./lib/access";
 import { createPlaceholder, getPlaceholder, mergePlaceholder, removePlaceholder } from "./lib/placeholders";
 import { displayName, personOf, vPerson } from "./lib/people";
-import { vCompanion } from "./schema";
+import { vCompanion, vDogLook } from "./schema";
 
 /** Person view with the full name (first names alone can be ambiguous on the list). */
 function fullPerson(u: Doc<"users">) {
@@ -69,6 +69,18 @@ export const rename = mutation({
   handler: async (ctx, args) => {
     const { user } = await requireEditable(ctx, args.tripId, args.userId);
     await ctx.db.patch("users", user._id, { name: normaliseName(args.name) });
+    return null;
+  },
+});
+
+/** Any member: pick how a Hund on the list looks (its avatar). */
+export const setDogLook = mutation({
+  args: { tripId: v.id("trips"), userId: v.id("users"), look: vDogLook },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { user } = await requireEditable(ctx, args.tripId, args.userId);
+    if (user.companion !== "hund") throw new ConvexError("Nur Hunde haben einen Hundekopf.");
+    await ctx.db.patch("users", user._id, { dogLook: args.look });
     return null;
   },
 });

@@ -6,13 +6,15 @@ import { ConvexError } from 'convex/values'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { TripModuleLayout } from '../components/layouts'
-import { Avatar, Button, ButtonRow, Chip, ErrorText, Field, Loading, Segmented, Sheet, Slip, Stack, TextField } from '../components/ui'
+import { Avatar, Button, ButtonRow, Chip, ErrorText, Field, Loading, Segmented, Sheet, Slip, Stack, TextField, type Color, type DogLook } from '../components/ui'
+import { DOG_LOOKS } from '../lib/dogHeads'
 import { useIsOrga, useSession, type ActiveTrip } from '../lib/session'
 
 type Companion = 'kind' | 'hund'
-type OpenName = { id: Id<'users'>; name: string; companion?: Companion | null }
+type OpenName = { id: Id<'users'>; name: string; color: Color; companion?: Companion | null; dogLook?: DogLook | null }
 
 const COMPANION_LABEL: Record<Companion, string> = { kind: 'Kind', hund: 'Hund' }
+
 
 function errorText(e: unknown): string {
   return e instanceof ConvexError && typeof e.data === 'string' ? e.data : 'Das hat nicht geklappt. Versuch es nochmal.'
@@ -91,8 +93,8 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
               // Kinder and Hunde show what they are instead.
               const registered = !m.placeholder
               const status = m.companion ? COMPANION_LABEL[m.companion] : registered ? 'Registriert' : 'Noch nicht registriert'
-              const openName = m.placeholder ? { id: m.person.id, name: m.placeholder.name, companion: m.companion } : null
-              const guestOf = m.status === 'gast' && isOrga && !m.isSelf ? { id: m.person.id, name: m.person.name } : null
+              const openName = m.placeholder ? { id: m.person.id, name: m.placeholder.name, color: m.person.color, companion: m.companion, dogLook: m.person.dogLook } : null
+              const guestOf = m.status === 'gast' && isOrga && !m.isSelf ? { id: m.person.id, name: m.person.name, color: m.person.color } : null
               const content = (
                 <>
                   <Avatar person={m.person} size="lg" />
@@ -280,6 +282,7 @@ function EditSheet({ tripId, person, modules, onClose }: { tripId: Id<'trips'>; 
               Namen speichern
             </Button>
           </ButtonRow>
+          {person.companion === 'hund' && <DogLookPicker tripId={tripId} person={person} onError={setError} />}
           <Placement tripId={tripId} userId={person.id} modules={modules} onError={setError} />
           <ErrorText>{error}</ErrorText>
           <ButtonRow>
@@ -296,6 +299,57 @@ function EditSheet({ tripId, person, modules, onClose }: { tripId: Id<'trips'>; 
         </Slip>
       </form>
     </Sheet>
+  )
+}
+
+/** Hunde: pick one of the dog heads as avatar. Saves right away. */
+function DogLookPicker({ tripId, person, onError }: { tripId: Id<'trips'>; person: OpenName; onError: (e: string | null) => void }) {
+  const setDogLook = useMutation(api.standIns.setDogLook)
+  const [look, setLook] = useState<DogLook>(person.dogLook ?? 'labrador')
+
+  async function pick(value: DogLook) {
+    const before = look
+    setLook(value)
+    onError(null)
+    try {
+      await setDogLook({ tripId, userId: person.id, look: value })
+    } catch (err) {
+      setLook(before)
+      onError(errorText(err))
+    }
+  }
+
+  return (
+    // Not <Field>: its <label> would pass taps between the buttons on to the first one.
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span style={{ font: '600 12px var(--font-ui)', color: 'var(--ink-2)' }}>Avatar</span>
+      <div role="radiogroup" aria-label="Hundekopf" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, justifyItems: 'center' }}>
+        {DOG_LOOKS.map((d) => {
+          const selected = d.value === look
+          return (
+            <button
+              key={d.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              aria-label={d.label}
+              onClick={() => void pick(d.value)}
+              style={{
+                padding: 3,
+                borderRadius: '50%',
+                border: 'none',
+                background: 'none',
+                boxShadow: selected ? '0 0 0 2px var(--ink)' : 'none',
+                cursor: 'pointer',
+                lineHeight: 0,
+              }}
+            >
+              <Avatar person={{ initials: '', color: person.color, companion: 'hund', dogLook: d.value }} size="lg" style={{ width: 52, height: 52 }} />
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 

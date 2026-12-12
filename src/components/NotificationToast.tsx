@@ -1,13 +1,14 @@
 // In-app toasts (design "Einstieg: Glocke & Toast"): each notification is shown once as a toast,
-// then it waits in Neuigkeiten. For now: Gruscheln, from 20 Uhr the Brötchen question, and on the first
-// start (not installed yet) the hint to put herda on the home screen.
+// then it waits in Neuigkeiten. For now: Gruscheln, from 20 Uhr the Brötchen question, and (not installed
+// yet) the hint to put herda on the home screen. That hint comes first and stays until it is closed with ×
+// (or herda got installed); only after it herda asks about notifications (PushPrompt).
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { todayISO } from '../lib/dates'
-import { useInstallPrompt, useOfferInstall } from '../lib/install'
+import { INSTALL_TOAST_KEY, useInstallHintPending, useInstallPrompt } from '../lib/install'
 import { markToastShown, toastShown } from '../lib/notifications'
 import { InstallHint } from './InstallHint'
 import { Avatar, Button, Sheet } from './ui'
@@ -15,8 +16,6 @@ import { Avatar, Button, Sheet } from './ui'
 /** Same hour as the push reminder (convex/pushNode.ts). */
 const ROLLS_HOUR = 20
 const GRUSCHEL_MS = 8000
-/** Shown once per device, on the first start in the browser. */
-const INSTALL_KEY = 'install'
 
 /** Current hour, updated every minute (so the 20-Uhr toast appears while the app is open). */
 function useHour(): number {
@@ -38,7 +37,7 @@ export function NotificationToast({ tripId }: { tripId: Id<'trips'> | undefined 
   const [, setTick] = useState(0)
   const [busy, setBusy] = useState(false)
   const hour = useHour()
-  const offerInstall = useOfferInstall()
+  const showInstall = useInstallHintPending()
   const install = useInstallPrompt()
   const [installSheet, setInstallSheet] = useState(false)
 
@@ -47,16 +46,14 @@ export function NotificationToast({ tripId }: { tripId: Id<'trips'> | undefined 
   const rollsKey = rollsFor ? `broetchen:${tripId}:${rollsFor}` : null
   const showRolls = rollsKey !== null && hour >= ROLLS_HOUR && !toastShown(rollsKey) && !new URLSearchParams(search).has('broetchen')
 
-  const showInstall = offerInstall && !toastShown(INSTALL_KEY)
-
-  const toast = gruschel ? { key: `gruschel:${gruschel.id}` } : showRolls ? { key: rollsKey } : showInstall ? { key: INSTALL_KEY } : null
+  const toast = showInstall ? { key: INSTALL_TOAST_KEY } : gruschel ? { key: `gruschel:${gruschel.id}` } : showRolls ? { key: rollsKey } : null
   const close = () => {
     if (toast) markToastShown(toast.key)
     setTick((t) => t + 1)
   }
 
-  // Gruscheln is a quick hello: it goes away by itself (still unread in Neuigkeiten).
-  const gruschelKey = gruschel ? `gruschel:${gruschel.id}` : null
+  // Gruscheln is a quick hello: it goes away by itself (still unread in Neuigkeiten), counted from when it shows.
+  const gruschelKey = !showInstall && gruschel ? `gruschel:${gruschel.id}` : null
   useEffect(() => {
     if (!gruschelKey) return
     const t = window.setTimeout(() => {
@@ -76,8 +73,9 @@ export function NotificationToast({ tripId }: { tripId: Id<'trips'> | undefined 
 
   if (!toast) return sheet || null
 
-  if (toast.key === INSTALL_KEY) {
+  if (toast.key === INSTALL_TOAST_KEY) {
     return (
+      <>
       <div className="notify-toast-region">
         <div className="notify-toast notify-toast--task" role="status">
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -88,8 +86,8 @@ export function NotificationToast({ tripId }: { tripId: Id<'trips'> | undefined 
             size="sm"
             variant="primary"
             onClick={() => {
-              close()
-              if (install) void install()
+              // Stays until closed with ×; only a confirmed install takes it away by itself.
+              if (install) void install().then((installed) => installed && close())
               else setInstallSheet(true)
             }}
           >
@@ -100,6 +98,8 @@ export function NotificationToast({ tripId }: { tripId: Id<'trips'> | undefined 
           </button>
         </div>
       </div>
+      {sheet}
+      </>
     )
   }
 

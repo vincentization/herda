@@ -1,8 +1,9 @@
 // "Benachrichtigungen einschalten": asks people who haven't turned push on yet on this device.
 // Übersicht: with "Später" (comes back after two weeks). Neuigkeiten: always, while push is off.
 // On an iPhone in Safari push only works from the home screen, so there it says how to get there.
+// Waits while the "herda als App" toast is still open: first the app on the home screen, then notifications.
 import { useState } from 'react'
-import { isInstalled, platform } from '../lib/install'
+import { isInstalled, platform, useInstallHintPending } from '../lib/install'
 import { usePush } from '../lib/push'
 import { BellIcon } from './NotificationBell'
 import { Button, ErrorText, Slip } from './ui'
@@ -20,7 +21,8 @@ export function PushPrompt({ dismissible, style }: { dismissible?: boolean; styl
   const [hidden, setHidden] = useState(() => dismissible === true && snoozed())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  if (hidden) return null
+  const installFirst = useInstallHintPending()
+  if (hidden || installFirst) return null
 
   const iosBrowser = platform() === 'ios' && !isInstalled()
   const denied = typeof Notification !== 'undefined' && Notification.permission === 'denied'
