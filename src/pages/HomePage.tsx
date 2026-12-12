@@ -4,10 +4,13 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import { TopBar } from '../components/layouts'
+import { NotificationBell } from '../components/NotificationBell'
+import { PushPrompt } from '../components/PushPrompt'
 import { TripMenu } from '../components/TripMenu'
 import { RollsSheet } from '../components/RollsSheet'
 import { AvatarStack, Button, ButtonLink, Chip, Eyebrow, Grid2, Loading, ProgressBar, SeatRow, Slip, SlipHead, Stack, Stamp } from '../components/ui'
 import { dateRange, dayShort, daysBetween, daysUntil, monthYear, phaseOf, todayISO } from '../lib/dates'
+import { useInboxCount } from '../lib/notifications'
 import { useSession, type ActiveTrip, type Me } from '../lib/session'
 
 /** "Kai", "Kai & Lou", "Kai, Lou & Ida" */
@@ -18,26 +21,23 @@ function joinNames(names: string[]): string {
 
 const weekday = (iso: string) => dayShort(iso).split(' ')[0]
 
-function AvatarButton({ me }: { me: Me }) {
-  const navigate = useNavigate()
-  return (
-    <button type="button" onClick={() => navigate('/profil')} className={`hd-avatar hd-avatar--l hd-avatar--${me.color}`} style={{ border: 0, cursor: 'pointer' }}>
-      {me.initials}
-    </button>
-  )
+/** Bell top right (replaces the avatar; Profil is in the tab bar). */
+function Bell({ tripId }: { tripId?: ActiveTripId }) {
+  return <NotificationBell count={useInboxCount(tripId)} />
 }
+type ActiveTripId = NonNullable<ActiveTrip>['id']
 
 export default function HomePage() {
   const { me, trip } = useSession()
-  if (!trip) return <NoTrip me={me} />
+  if (!trip) return <NoTrip />
   return <TripHome key={trip.id} me={me} trip={trip} />
 }
 
-function NoTrip({ me }: { me: Me }) {
+function NoTrip() {
   const navigate = useNavigate()
   return (
     <>
-      <TopBar right={<AvatarButton me={me} />} />
+      <TopBar right={<Bell />} />
       <div style={{ padding: '14px 20px 0' }}>
         <div style={{ font: 'var(--type-display-l)', marginTop: 6 }}>Noch keine Reise</div>
         <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 8, textWrap: 'pretty' }}>
@@ -58,8 +58,21 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
   const trips = useQuery(api.trips.mine)
   const setActive = useMutation(api.trips.setActive)
   // The 20-Uhr notification links to /?broetchen and opens the question right away.
-  const [params] = useSearchParams()
-  const [rollsOpen, setRollsOpen] = useState(() => params.has('broetchen'))
+  // The in-app toast links there too, possibly while the Übersicht is already open.
+  const [params, setParams] = useSearchParams()
+  const [rollsAsked, setRollsOpen] = useState(false)
+  const rollsOpen = rollsAsked || params.has('broetchen')
+  const closeRolls = () => {
+    setRollsOpen(false)
+    if (params.has('broetchen'))
+      setParams(
+        (p) => {
+          p.delete('broetchen')
+          return p
+        },
+        { replace: true },
+      )
+  }
 
   const phase = phaseOf(trip)
   const isPast = phase === 'past'
@@ -112,7 +125,7 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
         right={
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <TripMenu activeId={trip.id} isOrga={trip.role === 'orga'} />
-            <AvatarButton me={me} />
+            <Bell tripId={trip.id} />
           </div>
         }
       />
@@ -146,6 +159,8 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
           {during && data.today && (
             <TodaySlip today={data.today} names={(data.today.cookingWith ?? []).map(nameOf)} cooking={data.today.cookingWith !== null} />
           )}
+
+          {!isPast && <PushPrompt dismissible style={{ margin: '18px 16px 0' }} />}
 
           {needs.length > 0 && (
             <Slip callout style={{ margin: '18px 16px 0' }}>
@@ -297,7 +312,7 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
         </>
       )}
 
-      {rollsOpen && data?.needs.rollsFor && <RollsSheet tripId={trip.id} date={data.needs.rollsFor} onClose={() => setRollsOpen(false)} />}
+      {rollsOpen && data?.needs.rollsFor && <RollsSheet tripId={trip.id} date={data.needs.rollsFor} onClose={closeRolls} />}
     </>
   )
 }

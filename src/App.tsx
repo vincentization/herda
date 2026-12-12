@@ -23,6 +23,7 @@ import SharepicPage from './pages/SharepicPage'
 import BeerpongPage from './pages/BeerpongPage'
 import FriendsPage from './pages/FriendsPage'
 // Profil
+import NewsPage from './pages/NewsPage'
 import ProfilePage from './pages/ProfilePage'
 import ProfileEditPage from './pages/ProfileEditPage'
 import PastTripsPage from './pages/PastTripsPage'
@@ -52,6 +53,7 @@ export default function App() {
         <Route path="extras/beerpong/*" element={<BeerpongPage />} />
         <Route path="admin" element={<AdminPage />} />
         <Route path="admin/neu" element={<NewTripPage />} />
+        <Route path="neuigkeiten" element={<NewsPage />} />
         <Route path="profil" element={<ProfilePage />} />
         <Route path="profil/bearbeiten" element={<ProfileEditPage />} />
         <Route path="profil/reisen" element={<PastTripsPage />} />

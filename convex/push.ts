@@ -4,6 +4,8 @@ import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { requireUserId } from "./lib/access";
+import { badgeOf } from "./inbox";
+import { addDays } from "./lib/needs";
 import { dayMeals } from "./roster";
 
 /** The VAPID public key the browser needs to subscribe; null when push is not configured. */
@@ -71,7 +73,8 @@ export const removeEndpoint = internalMutation({
   },
 });
 
-const vTarget = v.object({ endpoint: v.string(), p256dh: v.string(), auth: v.string() });
+// `badge`: number for the app icon (open tasks + unread news) at the time of sending.
+const vTarget = v.object({ endpoint: v.string(), p256dh: v.string(), auth: v.string(), badge: v.optional(v.number()) });
 
 /**
  * Devices to remind: everyone "dabei" in a running trip (Küchendienst on) whose Frühstück
@@ -87,7 +90,8 @@ export const rollReminderTargets = internalQuery({
       .withIndex("by_startDate", (q) => q.lte("startDate", tomorrow))
       .order("desc")
       .take(200);
-    const out: Array<{ endpoint: string; p256dh: string; auth: string }> = [];
+    const today = addDays(tomorrow, -1);
+    const out: Array<{ endpoint: string; p256dh: string; auth: string; badge: number }> = [];
     const seen = new Set<string>();
     for (const trip of trips) {
       if (trip.archived || !trip.modules.roster || trip.endDate < tomorrow) continue;
@@ -107,6 +111,7 @@ export const rollReminderTargets = internalQuery({
         .take(200);
       for (const m of members) {
         if (m.status !== "dabei" || answered.has(m.userId)) continue;
+        const badge = await badgeOf(ctx, m.userId, trip._id, today);
         const subs = await ctx.db
           .query("pushSubscriptions")
           .withIndex("by_userId", (q) => q.eq("userId", m.userId))
@@ -114,7 +119,7 @@ export const rollReminderTargets = internalQuery({
         for (const s of subs) {
           if (seen.has(s.endpoint)) continue;
           seen.add(s.endpoint);
-          out.push({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth });
+          out.push({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth, badge });
         }
       }
     }

@@ -26,12 +26,14 @@ function zurichNow(now: Date): { date: string; hour: number } {
   return { date: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")) };
 }
 
+
+// Kept here (not from lib/needs) so the Node bundle doesn't pull in the query modules.
 function addDays(iso: string, n: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
-type Target = { endpoint: string; p256dh: string; auth: string };
+type Target = { endpoint: string; p256dh: string; auth: string; badge?: number };
 
 /** Sets the VAPID details; false (with a warning) when push is not configured. */
 function configure(): boolean {
@@ -48,10 +50,16 @@ function configure(): boolean {
   return true;
 }
 
-/** Sends `payload` to every target; drops subscriptions the push service reports as gone. */
-async function deliver(ctx: ActionCtx, targets: Target[], payload: string, ttl: number): Promise<number> {
+type Notification = { title: string; body: string; url: string; tag: string };
+
+/**
+ * Sends `notification` to every target, with the target's app badge number if known;
+ * drops subscriptions the push service reports as gone.
+ */
+async function deliver(ctx: ActionCtx, targets: Target[], notification: Notification, ttl: number): Promise<number> {
   let sent = 0;
   for (const t of targets) {
+    const payload = JSON.stringify(t.badge === undefined ? notification : { ...notification, badge: t.badge });
     try {
       await sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, payload, { TTL: ttl });
       sent++;
@@ -73,7 +81,8 @@ export const sendToUser = internalAction({
   handler: async (ctx, { userId, ...notification }): Promise<number> => {
     if (!configure()) return 0;
     const targets: Target[] = await ctx.runQuery(internal.push.userTargets, { userId });
-    return await deliver(ctx, targets, JSON.stringify(notification), 24 * 60 * 60);
+    const badge: number = await ctx.runQuery(internal.inbox.badgeFor, { userId, today: zurichNow(new Date()).date });
+    return await deliver(ctx, targets.map((t) => ({ ...t, badge })), notification, 24 * 60 * 60);
   },
 });
 
@@ -90,12 +99,12 @@ export const sendRollReminders = internalAction({
     if (!configure()) return 0;
 
     const targets: Target[] = await ctx.runQuery(internal.push.rollReminderTargets, { tomorrow: addDays(date, 1) });
-    const payload = JSON.stringify({
+    const notification = {
       title: "Brötchen für morgen?",
       body: "Sag kurz, wie viele Brötchen du zum Frühstück möchtest.",
       url: "/?broetchen",
       tag: "broetchen",
-    });
-    return await deliver(ctx, targets, payload, 4 * 60 * 60);
+    };
+    return await deliver(ctx, targets, notification, 4 * 60 * 60);
   },
 });

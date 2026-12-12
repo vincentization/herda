@@ -3,10 +3,11 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useConvexAuth, useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
+import { useAppBadge, useInboxCount } from '../lib/notifications'
 import { NAV_TABS, tabOf } from '../lib/routes'
 import { SessionContext } from '../lib/session'
 import { ClaimScreen } from './ClaimScreen'
-import { GruschelBanner } from './GruschelBanner'
+import { NotificationToast } from './NotificationToast'
 import { UndoProvider } from './UndoToast'
 import { Loading } from './ui'
 
@@ -27,6 +28,8 @@ function SignedIn() {
   // "Wer bist du?" after joining via the trip link while names are still open.
   const claim = useQuery(api.standIns.claimPrompt, trip ? { tripId: trip.id } : 'skip')
   const ensure = useMutation(api.users.ensure)
+  // App icon badge = the bell's number (Neuigkeiten).
+  useAppBadge(useInboxCount(trip?.id))
   const ensured = useRef(false)
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -56,11 +59,11 @@ function SignedIn() {
     <SessionContext.Provider value={{ me, trip }}>
       <UndoProvider>
       <div className="app">
-        {!me.needsOnboarding && <GruschelBanner />}
         <Outlet />
       </div>
       {!me.needsOnboarding && (
         <>
+          <NotificationToast tripId={trip?.id} />
           <div className="app-nav-fade" aria-hidden="true" />
           <nav aria-label="Hauptmenü" className="app-nav" data-dir={navDir} style={{ '--nav-active': activeIndex } as CSSProperties}>
             {NAV_TABS.map((t) => (
