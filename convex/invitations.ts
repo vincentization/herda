@@ -86,7 +86,8 @@ export const remindMember = mutation({
         `${from} möchte wissen, ob du bei „${trip.name}“ dabei bist.`,
         "Sag in herda kurz Bescheid, dann können alle besser planen.",
       ],
-      cta: { label: "Jetzt antworten", url: SITE_URL },
+      // Signed out, "/" is the landing page; the sign-in page sends signed-in people on to the app.
+      cta: { label: "Jetzt antworten", url: `${SITE_URL}/anmelden` },
       footer: `Du erhältst diese E-Mail, weil du auf herda zur Reise „${trip.name}“ gehörst und ${from} sie organisiert.`,
     });
     return { emailSent };

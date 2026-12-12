@@ -1,9 +1,10 @@
 // Authenticated app frame: auth gate, onboarding redirect, session context and the floating pill nav («Fließende Pille»).
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useConvexAuth, useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import { useAppBadge, useInboxCount } from '../lib/notifications'
+import { isInstalled } from '../lib/install'
 import { NAV_TABS, tabOf } from '../lib/routes'
 import { SessionContext } from '../lib/session'
 import { ClaimScreen } from './ClaimScreen'
@@ -11,13 +12,26 @@ import { NotificationToast } from './NotificationToast'
 import { UndoProvider } from './UndoToast'
 import { Loading } from './ui'
 
+// Only signed-out visitors see the landing page, so the app doesn't load it up front.
+const LandingPage = lazy(() => import('../pages/LandingPage'))
+
 export function AppShell() {
   const { isLoading, isAuthenticated } = useConvexAuth()
   const location = useLocation()
   if (isLoading) return <div className="app"><Loading /></div>
   if (!isAuthenticated) {
+    // A bare "/" in the browser is the landing page. Links into the app (also "/?broetchen" from a
+    // notification) and the installed app go to the sign-in, which returns there afterwards.
+    if (location.pathname === '/' && !location.search) {
+      if (isInstalled()) return <Navigate to="/anmelden" replace />
+      return (
+        <Suspense fallback={<div className="app"><Loading /></div>}>
+          <LandingPage />
+        </Suspense>
+      )
+    }
     const next = location.pathname + location.search
-    return <Navigate to={next === '/' ? '/anmelden' : `/anmelden?next=${encodeURIComponent(next)}`} replace />
+    return <Navigate to={`/anmelden?next=${encodeURIComponent(next)}`} replace />
   }
   return <SignedIn />
 }
