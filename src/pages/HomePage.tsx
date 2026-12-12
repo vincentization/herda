@@ -1,10 +1,10 @@
-// REISE · ÜBERSICHT (design: Herda App v4 DE) + "Reise wechseln" sheet.
+// REISE · ÜBERSICHT (design: Herda App v4 DE); "⋯" top right opens Reise wechseln / Neue Reise / Reise verwalten.
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import { TopBar } from '../components/layouts'
-import { TripSwitcher } from '../components/TripSwitcher'
+import { TripMenu } from '../components/TripMenu'
 import { RollsSheet } from '../components/RollsSheet'
 import { AvatarStack, Button, ButtonLink, Chip, Eyebrow, Grid2, Loading, ProgressBar, SeatRow, Slip, SlipHead, Stack, Stamp } from '../components/ui'
 import { dateRange, dayShort, daysBetween, daysUntil, monthYear, phaseOf, todayISO } from '../lib/dates'
@@ -57,7 +57,6 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
   const data = useQuery(api.overview.get, { tripId: trip.id, today })
   const trips = useQuery(api.trips.mine)
   const setActive = useMutation(api.trips.setActive)
-  const [switcher, setSwitcher] = useState(false)
   // The 20-Uhr notification links to /?broetchen and opens the question right away.
   const [params] = useSearchParams()
   const [rollsOpen, setRollsOpen] = useState(() => params.has('broetchen'))
@@ -109,17 +108,18 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
 
   return (
     <>
-      <TopBar right={<AvatarButton me={me} />} />
+      <TopBar
+        right={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <TripMenu activeId={trip.id} isOrga={trip.role === 'orga'} />
+            <AvatarButton me={me} />
+          </div>
+        }
+      />
       <div style={{ padding: '14px 20px 0', display: 'flex', gap: 14, alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <div style={{ minWidth: 0 }}>
           <Eyebrow>{eyebrow}</Eyebrow>
-          <button
-            type="button"
-            onClick={() => setSwitcher(true)}
-            style={{ all: 'unset', cursor: 'pointer', display: 'block', font: 'var(--type-display-l)', marginTop: 6, textWrap: 'pretty' }}
-          >
-            {trip.name} <span style={{ font: '400 18px var(--font-ui)', color: 'var(--ink-3)' }}>▾</span>
-          </button>
+          <div style={{ font: 'var(--type-display-l)', marginTop: 6, textWrap: 'pretty' }}>{trip.name}</div>
           <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 8 }}>
             {dateRange(trip.startDate, trip.endDate)}
             {data && ` · ${data.members.dabei}${isPast ? ' waren dabei' : ' dabei'}`}
@@ -297,7 +297,6 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
         </>
       )}
 
-      {switcher && <TripSwitcher activeId={trip.id} onClose={() => setSwitcher(false)} />}
       {rollsOpen && data?.needs.rollsFor && <RollsSheet tripId={trip.id} date={data.needs.rollsFor} onClose={() => setRollsOpen(false)} />}
     </>
   )
