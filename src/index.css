@@ -49,16 +49,96 @@ img, video, canvas { max-width: 100%; }
   padding-top: env(safe-area-inset-top);
   padding-bottom: calc(110px + env(safe-area-inset-bottom));
 }
-/* Floating pill nav: fixed to the viewport, aligned with the app column. */
-.app-nav {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(448px, calc(100% - 32px));
-  bottom: calc(22px + env(safe-area-inset-bottom));
-  justify-content: space-around;
-  z-index: 20;
+/* Floating pill nav «Fließende Pille» (design "Herda Hauptmenü 5a"): glass pill with icon + label,
+   a terracotta indicator that slides to the active tab, and a paper fade behind it. */
+.app-nav-fade {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; pointer-events: none;
+  height: calc(120px + env(safe-area-inset-bottom));
+  background: linear-gradient(rgba(244, 238, 226, 0), rgba(244, 238, 226, .85) 55%, var(--paper));
 }
+.app-nav {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 20;
+  width: 292px; box-sizing: border-box; padding: 6px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 999px; border: 1.5px solid var(--ink);
+  background: rgba(255, 252, 245, .66);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 3px 3px 0 var(--ink); isolation: isolate;
+}
+/* Rubber-band indicator: the leading edge shoots ahead, the trailing edge snaps after it,
+   so the pill stretches across both tabs before contracting onto the new one. */
+.app-nav::after {
+  --seg: calc((100% - 12px) / 3);
+  content: ""; position: absolute; z-index: 0; top: 6px; bottom: 6px;
+  left: calc(6px + var(--nav-active, 0) * var(--seg));
+  right: calc(6px + (2 - var(--nav-active, 0)) * var(--seg));
+  border-radius: 999px; background: var(--terracotta); border: 1.5px solid var(--ink); box-sizing: border-box;
+  --lead: .28s cubic-bezier(.35, 1.45, .55, 1);
+  --trail: .42s cubic-bezier(.5, 1.6, .4, 1) .11s;
+  transition: right var(--lead), left var(--trail);
+}
+.app-nav[data-dir="left"]::after { transition: left var(--lead), right var(--trail); }
+.app-nav__item {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  height: 52px; padding: 0 6px; border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+  color: var(--ink-2); font: 500 11px/1 var(--font-ui);
+  transition: color .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.app-nav__item:hover { color: var(--ink); }
+.app-nav__item[aria-current="page"] { color: var(--paper-raised); font-weight: 600; }
+.app-nav__item:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .app-nav::after, .app-nav[data-dir="left"]::after, .app-nav__item { transition: none; }
+}
+/* Spoke screens: iOS 26-style nav bar. Round glass back button in the app's pill material (see .app-nav),
+   inline title + scroll-edge fade once the large title has scrolled under the bar. */
+.nav-bar {
+  position: sticky; top: 0; z-index: 15;
+  margin-top: calc(-1 * env(safe-area-inset-top)); padding: calc(6px + env(safe-area-inset-top)) 12px 8px;
+  display: flex; align-items: flex-start; gap: 12px;
+}
+.nav-bar[data-compact] { align-items: center; }
+.nav-bar::before {
+  content: ""; position: absolute; inset: 0 0 -24px; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--paper) 35%, rgba(244, 238, 226, .8) 65%, rgba(244, 238, 226, 0));
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.nav-bar[data-compact]::before { opacity: 1; }
+.nav-bar > .glass-btn, .nav-bar__actions { flex: none; margin-top: -5px; } /* centred on the first 34px title line */
+.nav-bar:has(.nav-bar__eyebrow) > .glass-btn, .nav-bar:has(.nav-bar__eyebrow) .nav-bar__actions { margin-top: 14px; } /* + eyebrow 16px + 3px */
+.nav-bar[data-compact] > .glass-btn, .nav-bar[data-compact] .nav-bar__actions { margin-top: 0; }
+.nav-bar__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.nav-bar__eyebrow {
+  max-height: 16px; margin-bottom: 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  transition: max-height .2s, margin .2s, opacity .2s;
+}
+.nav-bar[data-compact] .nav-bar__eyebrow { max-height: 0; margin-bottom: 0; opacity: 0; }
+.nav-bar__title {
+  margin: 0; font: var(--type-display-l); text-wrap: balance;
+  transition: font-size .2s;
+}
+.nav-bar[data-compact] .nav-bar__title { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-bar__actions { display: flex; align-items: center; gap: 8px; }
+.glass-btn {
+  width: 44px; height: 44px; border-radius: 999px; box-sizing: border-box; padding: 0;
+  display: grid; place-items: center; cursor: pointer; color: var(--ink);
+  border: 1.5px solid var(--ink); background: rgba(255, 252, 245, .66);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform .18s cubic-bezier(.3, 1.4, .5, 1), box-shadow .18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.glass-btn svg { margin-left: -2px; }
+.glass-btn:hover { background: rgba(255, 252, 245, .9); }
+.glass-btn:active { transform: translate(2px, 2px) scale(.94); box-shadow: 0 0 0 var(--ink); }
+.glass-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.spoke-screen { background: var(--paper); min-height: 100%; }
+.spoke-screen--dragging { box-shadow: -10px 0 24px rgba(31, 27, 22, .14); will-change: transform; }
 .hide-scrollbar { scrollbar-width: none; }
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 
@@ -84,7 +164,7 @@ img, video, canvas { max-width: 100%; }
   left: 50%;
   transform: translateX(-50%);
   width: min(448px, calc(100% - 32px));
-  bottom: calc(86px + env(safe-area-inset-bottom));
+  bottom: calc(100px + env(safe-area-inset-bottom));
   z-index: 40;
   pointer-events: none;
 }
@@ -165,31 +245,31 @@ img, video, canvas { max-width: 100%; }
 .car-when { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px 10px; }
 
 /* ---- Wer fährt: people you can drag between cars (src/lib/personDrag.tsx) ---- */
-.person-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.person-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .person-chip {
-  display: inline-flex; align-items: center; gap: 8px; min-width: 0;
-  padding: 5px 12px 5px 5px; border: var(--border); border-radius: var(--radius-pill);
-  background: var(--surface-card); color: var(--ink); font: 600 14px/1.2 var(--font-ui);
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 30px;
+  padding: 3px 10px 3px 3px; border: var(--border); border-radius: var(--radius-pill);
+  background: var(--surface-card); color: var(--ink); font: 600 13px/1.2 var(--font-ui);
   cursor: grab; touch-action: manipulation;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .person-chip:disabled { cursor: default; }
 .person-chip--lifted { opacity: 0.35; }
-.person-chip__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; flex-direction: column; text-align: left; }
+.person-chip__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: baseline; gap: 4px; text-align: left; }
+.person-chip .hd-avatar { width: 22px; height: 22px; font-size: 8.5px; }
 .person-chip__name small { font: 500 11px/1.2 var(--font-ui); color: var(--ink-3); }
 
-/* Seats of a car: driver first, then passengers, then free seats — two per row. */
-.car-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.car-seats > .person-chip { width: 100%; }
+/* Seats of a car: driver first, then passengers, then free seats — compact chips that wrap. */
+.car-seats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .car-seat {
-  display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0;
-  padding: 5px 12px 5px 5px; border-radius: var(--radius-pill); font: 600 14px/1.2 var(--font-ui);
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; min-width: 0;
+  padding: 3px 10px 3px 3px; border-radius: var(--radius-pill); font: 600 13px/1.2 var(--font-ui);
 }
 .car-seat--driver { background: var(--paper); border: var(--border); }
-.car-seat--missing { justify-content: center; color: var(--terracotta-deep); border-style: dashed; padding-left: 12px; }
+.car-seat--missing { justify-content: center; color: var(--terracotta-deep); border-style: dashed; padding-left: 10px; }
 .car-seat--free {
   justify-content: center; border: 1.5px dashed var(--ink-3); background: transparent;
-  color: var(--ink-3); font-weight: 500; padding-left: 12px;
+  color: var(--ink-3); font-weight: 500; padding-left: 10px;
 }
 button.car-seat--free { cursor: pointer; }
 button.car-seat--free:hover { color: var(--ink); border-color: var(--ink); }
@@ -206,7 +286,6 @@ button.car-seat--free:hover { color: var(--ink); border-color: var(--ink); }
 .drop-zone--blocked > .hd-slip { outline: 3px solid var(--ink-3); outline-offset: 3px; opacity: 0.6; }
 /* Free seat as its own slot: lights up like the driver's seat when the person is near it. */
 .seat-slot { border-radius: var(--radius-pill); display: flex; }
-.seat-slot > * { flex: 1; min-width: 0; }
 .seat-slot.drop-zone--over .car-seat--free { border: 1.5px solid var(--terracotta-ink); background: var(--terracotta-tint); color: var(--terracotta-deep); font-weight: 600; }
 
 .person-drag-ghost {
@@ -219,5 +298,12 @@ body.is-dragging-person, body.is-dragging-person * { cursor: grabbing !important
 
 /* Driver's seat: its own drop zone inside the car (driver:<carId>). */
 .driver-slot { border-radius: var(--radius-pill); display: flex; }
-.driver-slot > * { flex: 1; min-width: 0; }
-.person-chip.car-seat--driver { background: var(--paper); min-height: 44px; }
+.person-chip.car-seat--driver { background: var(--paper); }
+
+/* Übersicht before the trip: modules that only matter during the trip, faded under "Später". */
+.home-later { opacity: .5; filter: saturate(.55); transition: opacity .2s ease, filter .2s ease; }
+.home-later:hover, .home-later:focus-within { opacity: .8; filter: saturate(.85); }
+
+/* Küchendienst: dot on the day chips where you have a shift. */
+.day-chip-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--terracotta); vertical-align: middle; flex: none; }
+.hd-chip--accent .day-chip-dot { background: currentColor; }

@@ -150,7 +150,7 @@ export const get = query({
       const tomorrow = addDays(today, 1);
       const isDabei = dabei.some((m) => m.userId === userId);
       if (isDabei && trip.startDate <= tomorrow && tomorrow <= trip.endDate) {
-        const breakfast = (await dayMeals(ctx, tripId, tomorrow)).some((m) => m.slot === "fruehstueck");
+        const breakfast = (await dayMeals(ctx, tripId, tomorrow)).some((m) => m.slot === "fruehstueck" && m.planned);
         const answered = await ctx.db
           .query("rollOrders")
           .withIndex("by_tripId_and_date_and_userId", (q) => q.eq("tripId", tripId).eq("date", tomorrow).eq("userId", userId))

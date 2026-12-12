@@ -17,7 +17,7 @@ const removeStyle: CSSProperties = { padding: '2px 8px', flex: 'none', color: 'v
 
 export default function BringPage() {
   return (
-    <TripModuleLayout module="packing" title="Wer bringt was mit" sub="Leg Kategorien an und sag, was du mitbringst.">
+    <TripModuleLayout module="packing" title="Mitbringliste" sub="Leg Kategorien an und sag, was du mitbringst.">
       <Bring />
     </TripModuleLayout>
   )
