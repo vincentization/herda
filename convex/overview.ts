@@ -2,16 +2,10 @@ import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import { requireMember } from "./lib/access";
+import { addDays, needsOf } from "./lib/needs";
 import { peopleByIds, vPerson, type Person } from "./lib/people";
 import { dayMeals, shiftsOf } from "./roster";
 import { vMealSlot, vShiftRole } from "./schema";
-
-/** ISO day + n days (pure date arithmetic, no wall clock). */
-function addDays(iso: string, n: number): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const t = new Date(Date.UTC(y, m - 1, d + n));
-  return t.toISOString().slice(0, 10);
-}
 
 const PHOTO_COUNT_CAP = 500;
 
@@ -97,14 +91,12 @@ export const get = query({
     // ---- Wer bringt was mit ----
     let packDone = 0;
     let packTotal = 0;
-    let openGroupItem: string | null = null;
     if (mods.packing) {
       const items = await ctx.db.query("bringItems").withIndex("by_tripId", (q) => q.eq("tripId", tripId)).take(500);
       const claims = await ctx.db.query("bringClaims").withIndex("by_tripId", (q) => q.eq("tripId", tripId)).take(5000);
       const claimed = new Set(claims.map((c) => c.itemId));
       packTotal = items.length;
       packDone = items.filter((i) => claimed.has(i._id)).length;
-      openGroupItem = items.find((i) => !claimed.has(i._id))?.name ?? null;
     }
 
     // ---- Küchendienst ----
@@ -119,7 +111,6 @@ export const get = query({
       dinner: string | null;
       cookingWith: Person[] | null;
     } = null;
-    let rollsFor: string | null = null;
     if (mods.roster) {
       for (let i = 0; i < 3; i++) {
         const date = addDays(from, i);
@@ -145,31 +136,13 @@ export const get = query({
         }
       }
       myShifts = (await shiftsOf(ctx, tripId, userId)).filter((s) => s.date >= from);
-
-      // Brötchen: asked the evening before (the day before the trip, too).
-      const tomorrow = addDays(today, 1);
-      const isDabei = dabei.some((m) => m.userId === userId);
-      if (isDabei && trip.startDate <= tomorrow && tomorrow <= trip.endDate) {
-        const breakfast = (await dayMeals(ctx, tripId, tomorrow)).some((m) => m.slot === "fruehstueck" && m.planned);
-        const answered = await ctx.db
-          .query("rollOrders")
-          .withIndex("by_tripId_and_date_and_userId", (q) => q.eq("tripId", tripId).eq("date", tomorrow).eq("userId", userId))
-          .unique();
-        if (breakfast && !answered) rollsFor = tomorrow;
-      }
     }
 
     // ---- Unterkunft ----
     let roomCount = 0;
-    let hasBed = false;
     if (mods.stay) {
       const rooms = await ctx.db.query("rooms").withIndex("by_tripId", (q) => q.eq("tripId", tripId)).take(100);
       roomCount = rooms.length;
-      const bed = await ctx.db
-        .query("roomBeds")
-        .withIndex("by_tripId_and_userId", (q) => q.eq("tripId", tripId).eq("userId", userId))
-        .first();
-      hasBed = bed !== null;
     }
 
     // ---- Galerie ----
@@ -196,11 +169,7 @@ export const get = query({
         vielleicht: memberships.filter((m) => m.status === "vielleicht").length,
         preview: personList(dabei.map((m) => m.userId)).slice(0, 4),
       },
-      needs: {
-        bed: mods.stay && roomCount > 0 && !hasBed,
-        openGroupItem,
-        rollsFor,
-      },
+      needs: await needsOf(ctx, trip, userId, today),
       rides: { cars, needSeat },
       groceries: { done: groDone, total: groTotal },
       packing: { done: packDone, total: packTotal },

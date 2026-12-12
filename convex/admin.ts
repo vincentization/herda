@@ -3,6 +3,7 @@ import type { Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireOrga, requireUserId } from "./lib/access";
 import { peopleByIds, vPerson } from "./lib/people";
+import { vMemberStatus } from "./schema";
 
 const vModuleKey = v.union(
   v.literal("rides"),
@@ -83,7 +84,7 @@ export const members = query({
     v.object({
       person: vPerson,
       role: vRole,
-      status: v.union(v.literal("dabei"), v.literal("vielleicht"), v.literal("abgesagt")),
+      status: vMemberStatus,
       isSelf: v.boolean(),
     }),
   ),
@@ -100,7 +101,8 @@ export const members = query({
     const out = [];
     for (const m of ms) {
       const person = people.get(m.userId);
-      if (!person) continue;
+      // Still on "Wer bist du?": not a person of their own yet.
+      if (!person || m.claimPending) continue;
       out.push({ person, role: m.role, status: m.status, isSelf: m.userId === userId });
     }
     // Self first, then by name.

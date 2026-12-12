@@ -1,22 +1,22 @@
-// Stand-in users for people who were invited but have not registered yet.
-// They are real `users` + `memberships`, so every module (rides, stay, roster, bring …)
-// treats them like anyone else. Sign-in cannot reuse the stand-in's id (Convex Auth
-// creates a fresh user before the email is known), so on the first sign-in with the
-// invited address everything that points at the stand-in moves to the real account.
+// Platzhalter: names the Orga puts on a trip before those people have an account.
+// They are real `users` (pending) + `memberships`, so every module (rides, stay, roster,
+// bring …) treats them like anyone else. Whoever joins via the trip link picks their name
+// ("Wer bist du?", standIns.claim) and everything that points at the Platzhalter moves to
+// their account.
 import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { colorFor } from "./people";
 
-/** Create the stand-in user and its membership (member, dabei). */
-export async function createPlaceholder(ctx: MutationCtx, tripId: Id<"trips">, name: string, email: string): Promise<Id<"users">> {
-  const userId = await ctx.db.insert("users", { name, pending: true, color: colorFor(email) });
+/** Create the Platzhalter user and its membership (member, dabei). */
+export async function createPlaceholder(ctx: MutationCtx, tripId: Id<"trips">, name: string): Promise<Id<"users">> {
+  const userId = await ctx.db.insert("users", { name, pending: true, color: colorFor(name.toLowerCase()) });
   await ctx.db.insert("memberships", { tripId, userId, role: "member", status: "dabei" });
   return userId;
 }
 
 /** A stand-in user, or null when `userId` is a registered account. */
-export async function getPlaceholder(ctx: MutationCtx, userId: Id<"users">): Promise<Doc<"users"> | null> {
+export async function getPlaceholder(ctx: QueryCtx | MutationCtx, userId: Id<"users">): Promise<Doc<"users"> | null> {
   const user = await ctx.db.get("users", userId);
   return user?.pending ? user : null;
 }
@@ -35,15 +35,22 @@ export async function removePlaceholder(ctx: MutationCtx, tripId: Id<"trips">, u
   for (const b of await byTripAndUser(ctx, "roomBeds", tripId, userId)) await ctx.db.delete("roomBeds", b._id);
   for (const d of await byTripAndUser(ctx, "mealShifts", tripId, userId)) await ctx.db.delete("mealShifts", d._id);
   for (const c of await bringClaimsOf(ctx, tripId, userId)) await ctx.db.delete("bringClaims", c._id);
+  for (const r of await rollOrdersOf(ctx, tripId, userId)) await ctx.db.delete("rollOrders", r._id);
   const m = await membershipOf(ctx, tripId, userId);
   if (m) await ctx.db.delete("memberships", m._id);
-  if (user?.pending) await ctx.db.delete("users", userId);
+  if (user?.pending) {
+    // Beerpong results stay, as a plain name without an account.
+    for (const p of await ctx.db.query("beerpongPlayers").withIndex("by_userId", (q) => q.eq("userId", userId)).take(10)) {
+      await ctx.db.patch("beerpongPlayers", p._id, { userId: undefined });
+    }
+    await ctx.db.delete("users", userId);
+  }
 }
 
 /**
  * Move a stand-in's place in a trip (membership, car, seat, bed, duties, bring list)
- * to the real account `realId`, then delete the stand-in. Where the real account
- * already has something of its own (it joined by code first), its own entry wins.
+ * to the real account `realId`, then delete the stand-in. The membership is the planned one;
+ * for seats, beds, duties … the account's own entry wins where it already has one.
  */
 export async function mergePlaceholder(ctx: MutationCtx, tripId: Id<"trips">, placeholderId: Id<"users">, realId: Id<"users">) {
   const placeholder = await getPlaceholder(ctx, placeholderId);
@@ -51,8 +58,11 @@ export async function mergePlaceholder(ctx: MutationCtx, tripId: Id<"trips">, pl
 
   const m = await membershipOf(ctx, tripId, placeholderId);
   const own = await membershipOf(ctx, tripId, realId);
-  if (m && own) await ctx.db.delete("memberships", m._id);
-  else if (m) await ctx.db.patch("memberships", m._id, { userId: realId });
+  // The planned membership (status, Anreise) wins; the account keeps an Orga role it already has.
+  if (m && own) {
+    await ctx.db.patch("memberships", m._id, { userId: realId, role: own.role === "orga" ? "orga" : m.role });
+    await ctx.db.delete("memberships", own._id);
+  } else if (m) await ctx.db.patch("memberships", m._id, { userId: realId });
 
   const cars = await ctx.db.query("cars").withIndex("by_tripId", (q) => q.eq("tripId", tripId)).take(100);
   const realDrives = cars.some((c) => c.driverId === realId);
@@ -87,7 +97,23 @@ export async function mergePlaceholder(ctx: MutationCtx, tripId: Id<"trips">, pl
     else await ctx.db.patch("bringClaims", c._id, { userId: realId });
   }
 
-  // Keep the avatar colour the group already knows.
+  // Brötchen: one order per day; the account's own one wins.
+  const ownDays = new Set((await rollOrdersOf(ctx, tripId, realId)).map((r) => r.date));
+  for (const r of await rollOrdersOf(ctx, tripId, placeholderId)) {
+    if (ownDays.has(r.date)) await ctx.db.delete("rollOrders", r._id);
+    else await ctx.db.patch("rollOrders", r._id, { userId: realId });
+  }
+
+  // Beerpong: the Platzhalter's player becomes the account's. If the account already has
+  // a player of its own, that one stays linked and the other keeps its results as a name.
+  const ownPlayer = await ctx.db.query("beerpongPlayers").withIndex("by_userId", (q) => q.eq("userId", realId)).first();
+  for (const p of await ctx.db.query("beerpongPlayers").withIndex("by_userId", (q) => q.eq("userId", placeholderId)).take(10)) {
+    await ctx.db.patch("beerpongPlayers", p._id, { userId: ownPlayer ? undefined : realId });
+  }
+
+  // Keep the avatar colour the group already knows, and the name if the account has none yet.
+  const real = await ctx.db.get("users", realId);
+  if (real && !real.name?.trim() && placeholder.name) await ctx.db.patch("users", realId, { name: placeholder.name });
   if (placeholder.color) await ctx.db.patch("users", realId, { color: placeholder.color });
   await ctx.db.delete("users", placeholderId);
 }
@@ -111,6 +137,10 @@ async function byTripAndUser(ctx: MutationCtx, table: "carSeats" | "roomBeds" | 
     case "mealShifts":
       return await ctx.db.query("mealShifts").withIndex("by_tripId_and_userId", (q) => q.eq("tripId", tripId).eq("userId", userId)).take(200);
   }
+}
+
+async function rollOrdersOf(ctx: MutationCtx, tripId: Id<"trips">, userId: Id<"users">) {
+  return await ctx.db.query("rollOrders").withIndex("by_tripId_and_userId", (q) => q.eq("tripId", tripId).eq("userId", userId)).take(200);
 }
 
 async function bringClaimsOf(ctx: MutationCtx, tripId: Id<"trips">, userId: Id<"users">) {

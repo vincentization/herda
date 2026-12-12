@@ -330,7 +330,7 @@ function Overview({ plan }: { plan: Plan }) {
               <Avatar person={p.person} size="sm" />
               <span style={{ flex: 1, minWidth: 0 }}>
                 {p.isSelf ? 'Du' : p.person.name}
-                {p.pending && <span style={{ color: 'var(--ink-3)' }}> · eingeladen</span>}
+                {p.pending && <span style={{ color: 'var(--ink-3)' }}> · noch nicht angemeldet</span>}
               </span>
               <span style={{ color: 'var(--ink-2)' }}>
                 {[p.openKoch > 0 && `${p.openKoch}× Kochen`, p.openDienst > 0 && `${p.openDienst}× Küchendienst`].filter(Boolean).join(' · ')}
@@ -491,13 +491,13 @@ function MealSheet({ date, meal, plan, meId, onClose }: { date: string; meal: Me
           )}
           {planned && free.length > 0 && (
             <>
-              <Field label={plan.canManage ? 'Jemanden eintragen' : 'Jemand Eingeladenes eintragen'}>
+              <Field label={plan.canManage ? 'Jemanden eintragen' : 'Jemanden ohne Konto eintragen'}>
                 <select className="hd-input" value={addWho} onChange={(e) => setAddWho(e.target.value)}>
                   <option value="">Person wählen</option>
                   {free.map((p) => (
                     <option key={p.person.id} value={p.person.id}>
                       {p.person.name}
-                      {p.pending ? ' (eingeladen)' : ''}
+                      {p.pending ? ' (noch nicht angemeldet)' : ''}
                     </option>
                   ))}
                 </select>

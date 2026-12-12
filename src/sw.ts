@@ -10,19 +10,26 @@ precacheAndRoute(self.__WB_MANIFEST)
 self.skipWaiting()
 clientsClaim()
 
-type PushPayload = { title: string; body: string; url?: string; tag?: string }
+/** `badge`: open tasks + unread news (convex/inbox.ts), shown on the app icon. */
+type PushPayload = { title: string; body: string; url?: string; tag?: string; badge?: number }
+
+type BadgeNavigator = WorkerNavigator & { setAppBadge?: (n?: number) => Promise<void> }
 
 self.addEventListener('push', (event) => {
   if (!event.data) return
   const data = event.data.json() as PushPayload
+  const nav = self.navigator as BadgeNavigator
   event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      tag: data.tag,
-      icon: '/pwa-192x192.png',
-      badge: '/pwa-64x64.png',
-      data: { url: data.url ?? '/' },
-    }),
+    Promise.all([
+      self.registration.showNotification(data.title, {
+        body: data.body,
+        tag: data.tag,
+        icon: '/pwa-192x192.png',
+        badge: '/pwa-64x64.png',
+        data: { url: data.url ?? '/' },
+      }),
+      data.badge !== undefined && nav.setAppBadge ? nav.setAppBadge(data.badge).catch(() => {}) : undefined,
+    ]),
   )
 })
 

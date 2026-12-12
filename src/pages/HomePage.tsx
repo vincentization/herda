@@ -1,13 +1,16 @@
-// REISE · ÜBERSICHT (design: Herda App v4 DE) + "Reise wechseln" sheet.
+// REISE · ÜBERSICHT (design: Herda App v4 DE); "⋯" top right opens Reise wechseln / Neue Reise / Reise verwalten.
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import { TopBar } from '../components/layouts'
-import { TripSwitcher } from '../components/TripSwitcher'
+import { NotificationBell } from '../components/NotificationBell'
+import { PushPrompt } from '../components/PushPrompt'
+import { TripMenu } from '../components/TripMenu'
 import { RollsSheet } from '../components/RollsSheet'
 import { AvatarStack, Button, ButtonLink, Chip, Eyebrow, Grid2, Loading, ProgressBar, SeatRow, Slip, SlipHead, Stack, Stamp } from '../components/ui'
 import { dateRange, dayShort, daysBetween, daysUntil, monthYear, phaseOf, todayISO } from '../lib/dates'
+import { useInboxCount } from '../lib/notifications'
 import { useSession, type ActiveTrip, type Me } from '../lib/session'
 
 /** "Kai", "Kai & Lou", "Kai, Lou & Ida" */
@@ -18,30 +21,27 @@ function joinNames(names: string[]): string {
 
 const weekday = (iso: string) => dayShort(iso).split(' ')[0]
 
-function AvatarButton({ me }: { me: Me }) {
-  const navigate = useNavigate()
-  return (
-    <button type="button" onClick={() => navigate('/profil')} className={`hd-avatar hd-avatar--l hd-avatar--${me.color}`} style={{ border: 0, cursor: 'pointer' }}>
-      {me.initials}
-    </button>
-  )
+/** Bell top right (replaces the avatar; Profil is in the tab bar). */
+function Bell({ tripId }: { tripId?: ActiveTripId }) {
+  return <NotificationBell count={useInboxCount(tripId)} />
 }
+type ActiveTripId = NonNullable<ActiveTrip>['id']
 
 export default function HomePage() {
   const { me, trip } = useSession()
-  if (!trip) return <NoTrip me={me} />
+  if (!trip) return <NoTrip />
   return <TripHome key={trip.id} me={me} trip={trip} />
 }
 
-function NoTrip({ me }: { me: Me }) {
+function NoTrip() {
   const navigate = useNavigate()
   return (
     <>
-      <TopBar right={<AvatarButton me={me} />} />
+      <TopBar right={<Bell />} />
       <div style={{ padding: '14px 20px 0' }}>
         <div style={{ font: 'var(--type-display-l)', marginTop: 6 }}>Noch keine Reise</div>
         <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 8, textWrap: 'pretty' }}>
-          Leg eine neue Reise an oder tritt mit einem Einladungscode bei.
+          Leg eine neue Reise an oder öffne den Reise-Link, den du von der Orga bekommen hast.
         </div>
         <Button variant="primary" style={{ marginTop: 18 }} onClick={() => navigate('/admin/neu')}>
           Neue Reise starten
@@ -57,10 +57,22 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
   const data = useQuery(api.overview.get, { tripId: trip.id, today })
   const trips = useQuery(api.trips.mine)
   const setActive = useMutation(api.trips.setActive)
-  const [switcher, setSwitcher] = useState(false)
   // The 20-Uhr notification links to /?broetchen and opens the question right away.
-  const [params] = useSearchParams()
-  const [rollsOpen, setRollsOpen] = useState(() => params.has('broetchen'))
+  // The in-app toast links there too, possibly while the Übersicht is already open.
+  const [params, setParams] = useSearchParams()
+  const [rollsAsked, setRollsOpen] = useState(false)
+  const rollsOpen = rollsAsked || params.has('broetchen')
+  const closeRolls = () => {
+    setRollsOpen(false)
+    if (params.has('broetchen'))
+      setParams(
+        (p) => {
+          p.delete('broetchen')
+          return p
+        },
+        { replace: true },
+      )
+  }
 
   const phase = phaseOf(trip)
   const isPast = phase === 'past'
@@ -109,17 +121,18 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
 
   return (
     <>
-      <TopBar right={<AvatarButton me={me} />} />
+      <TopBar
+        right={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <TripMenu activeId={trip.id} isOrga={trip.role === 'orga'} />
+            <Bell tripId={trip.id} />
+          </div>
+        }
+      />
       <div style={{ padding: '14px 20px 0', display: 'flex', gap: 14, alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <div style={{ minWidth: 0 }}>
           <Eyebrow>{eyebrow}</Eyebrow>
-          <button
-            type="button"
-            onClick={() => setSwitcher(true)}
-            style={{ all: 'unset', cursor: 'pointer', display: 'block', font: 'var(--type-display-l)', marginTop: 6, textWrap: 'pretty' }}
-          >
-            {trip.name} <span style={{ font: '400 18px var(--font-ui)', color: 'var(--ink-3)' }}>▾</span>
-          </button>
+          <div style={{ font: 'var(--type-display-l)', marginTop: 6, textWrap: 'pretty' }}>{trip.name}</div>
           <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 8 }}>
             {dateRange(trip.startDate, trip.endDate)}
             {data && ` · ${data.members.dabei}${isPast ? ' waren dabei' : ' dabei'}`}
@@ -146,6 +159,8 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
           {during && data.today && (
             <TodaySlip today={data.today} names={(data.today.cookingWith ?? []).map(nameOf)} cooking={data.today.cookingWith !== null} />
           )}
+
+          {!isPast && <PushPrompt dismissible style={{ margin: '18px 16px 0' }} />}
 
           {needs.length > 0 && (
             <Slip callout style={{ margin: '18px 16px 0' }}>
@@ -262,7 +277,7 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
               ) : (
                 <Slip style={{ padding: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ font: 'var(--type-display-xs)' }}>Splid</div>
+                    <div className="hd-slip__title">Splid</div>
                     <div style={{ font: 'var(--type-caption)', color: 'var(--ink-2)', marginTop: 4 }}>Gemeinsame Ausgaben</div>
                   </div>
                   <ButtonLink href={trip.splidUrl} size="sm" style={{ flex: 'none' }}>
@@ -297,8 +312,7 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
         </>
       )}
 
-      {switcher && <TripSwitcher activeId={trip.id} onClose={() => setSwitcher(false)} />}
-      {rollsOpen && data?.needs.rollsFor && <RollsSheet tripId={trip.id} date={data.needs.rollsFor} onClose={() => setRollsOpen(false)} />}
+      {rollsOpen && data?.needs.rollsFor && <RollsSheet tripId={trip.id} date={data.needs.rollsFor} onClose={closeRolls} />}
     </>
   )
 }
@@ -345,7 +359,7 @@ function TodaySlip({
 function Tile({ title, onClick, children }: { title: string; onClick: () => void; children?: ReactNode }) {
   return (
     <Slip onClick={onClick} style={{ padding: 14 }}>
-      <div style={{ font: 'var(--type-display-xs)' }}>{title}</div>
+      <div className="hd-slip__title">{title}</div>
       {children}
     </Slip>
   )

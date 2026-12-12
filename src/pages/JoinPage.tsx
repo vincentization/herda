@@ -40,22 +40,22 @@ export default function JoinPage() {
         <div style={{ padding: '0 4px' }}>
           <span className="hd-wordmark" style={{ fontSize: 52, lineHeight: 1 }}>herda</span>
           <div style={{ font: 'var(--type-body)', color: 'var(--ink-2)', marginTop: 12, maxWidth: 260, textWrap: 'pretty' }}>
-            Gruppenreisen planen, ohne 80 Nachrichten im Chat.
+            Gruppenreisen ohne Chaos oder so
           </div>
         </div>
         <div className="hd-slip hd-slip--l">
           <span className="hd-tape" />
           {preview === null ? (
             <>
-              <div className="hd-eyebrow" style={{ color: 'var(--terracotta-deep)' }}>Einladung</div>
+              <div className="hd-eyebrow" style={{ color: 'var(--terracotta-deep)' }}>Reise-Link</div>
               <div style={{ font: 'var(--type-body)', marginTop: 14, textWrap: 'pretty' }}>
-                Den Code „{code}“ gibt es nicht. Frag nach einem neuen Link.
+                Diesen Reise-Link („{code}“) gibt es nicht. Frag die Orga nach dem aktuellen Link.
               </div>
               <Button style={{ marginTop: 14 }} onClick={() => navigate('/', { replace: true })}>Zur Startseite</Button>
             </>
           ) : (
             <>
-              <div className="hd-eyebrow">Du bist eingeladen</div>
+              <div className="hd-eyebrow">Reise beitreten</div>
               <div style={{ font: 'var(--type-display-m)', marginTop: 10 }}>{preview.name}</div>
               <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)', marginTop: 4 }}>{dateRange(preview.startDate, preview.endDate)}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
@@ -65,7 +65,7 @@ export default function JoinPage() {
                   </Button>
                 ) : (
                   <>
-                    <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)' }}>Melde dich mit deiner E-Mail an, um beizutreten.</div>
+                    <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)' }}>Melde dich an oder erstell ein Konto. Danach wählst du aus, wer du auf der Liste bist.</div>
                     <Button
                       variant="primary"
                       onClick={() => navigate(`/anmelden?next=${encodeURIComponent(`/j/${code}`)}`)}

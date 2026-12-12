@@ -3,9 +3,11 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useConvexAuth, useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
+import { useAppBadge, useInboxCount } from '../lib/notifications'
 import { NAV_TABS, tabOf } from '../lib/routes'
 import { SessionContext } from '../lib/session'
-import { GruschelBanner } from './GruschelBanner'
+import { ClaimScreen } from './ClaimScreen'
+import { NotificationToast } from './NotificationToast'
 import { UndoProvider } from './UndoToast'
 import { Loading } from './ui'
 
@@ -23,7 +25,11 @@ export function AppShell() {
 function SignedIn() {
   const me = useQuery(api.users.me)
   const trip = useQuery(api.trips.active)
+  // "Wer bist du?" after joining via the trip link while names are still open.
+  const claim = useQuery(api.standIns.claimPrompt, trip ? { tripId: trip.id } : 'skip')
   const ensure = useMutation(api.users.ensure)
+  // App icon badge = the bell's number (Neuigkeiten).
+  useAppBadge(useInboxCount(trip?.id))
   const ensured = useRef(false)
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -43,19 +49,21 @@ function SignedIn() {
     void ensure({})
   }, [ensure])
 
-  if (me === undefined || trip === undefined) return <div className="app"><Loading /></div>
+  if (me === undefined || trip === undefined || (trip && claim === undefined)) return <div className="app"><Loading /></div>
   if (me === null) return <Navigate to="/anmelden" replace />
+  // Before onboarding: picking a name (or entering one as Gast) also sets the account's name.
+  if (trip && claim) return <ClaimScreen tripId={trip.id} tripName={claim.tripName} people={claim.people} myName={me.fullName} />
   if (me.needsOnboarding && pathname !== '/profil/bearbeiten') return <Navigate to="/profil/bearbeiten?willkommen=1" replace />
 
   return (
     <SessionContext.Provider value={{ me, trip }}>
       <UndoProvider>
       <div className="app">
-        {!me.needsOnboarding && <GruschelBanner />}
         <Outlet />
       </div>
       {!me.needsOnboarding && (
         <>
+          <NotificationToast tripId={trip?.id} />
           <div className="app-nav-fade" aria-hidden="true" />
           <nav aria-label="Hauptmenü" className="app-nav" data-dir={navDir} style={{ '--nav-active': activeIndex } as CSSProperties}>
             {NAV_TABS.map((t) => (
