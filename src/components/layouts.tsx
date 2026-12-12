@@ -172,10 +172,13 @@ export function SubpageLayout({ back, backLabel, eyebrow, title, sub, action, ch
   )
 }
 
-/** Wordmark header used on Übersicht / Extras / Profil. */
+/**
+ * Wordmark header used on Übersicht / Extras / Profil. Always 44px high (the round buttons on Übersicht), so the
+ * wordmark and the page title below it sit at the same spot on every hub whatever is on the right.
+ */
 export function TopBar({ right }: { right?: ReactNode }) {
   return (
-    <div style={{ position: 'relative', padding: 'var(--top-gap) 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 42 }}>
+    <div style={{ position: 'relative', padding: 'var(--top-gap) 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: 44, boxSizing: 'content-box' }}>
       <span className="hd-wordmark">herda</span>
       {right}
     </div>

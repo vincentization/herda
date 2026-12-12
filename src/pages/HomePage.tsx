@@ -9,7 +9,7 @@ import { PushPrompt } from '../components/PushPrompt'
 import { TripMenu } from '../components/TripMenu'
 import { RollsSheet } from '../components/RollsSheet'
 import { AvatarStack, Button, ButtonLink, Chip, Eyebrow, Grid2, Loading, ProgressBar, SeatRow, Slip, SlipHead, Stack, Stamp } from '../components/ui'
-import { dateRange, dayShort, daysBetween, daysUntil, monthYear, phaseOf, todayISO } from '../lib/dates'
+import { dateRange, dayShort, daysBetween, daysUntil, phaseOf, todayISO } from '../lib/dates'
 import { useInboxCount } from '../lib/notifications'
 import { useSession, type ActiveTrip, type Me } from '../lib/session'
 
@@ -39,7 +39,7 @@ function NoTrip() {
     <>
       <TopBar right={<Bell />} />
       <div style={{ padding: '14px 20px 0' }}>
-        <div style={{ font: 'var(--type-display-l)', marginTop: 6 }}>Noch keine Reise</div>
+        <div style={{ font: 'var(--type-display-l)' }}>Noch keine Reise</div>
         <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 8, textWrap: 'pretty' }}>
           Leg eine neue Reise an oder öffne den Reise-Link, den du von der Orga bekommen hast.
         </div>
@@ -79,7 +79,6 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
   const during = phase === 'during'
   const mods = trip.modules
 
-  const eyebrow = isPast ? 'Frühere Reise · ' + monthYear(trip.startDate) : during ? 'Unterwegs' : 'Nächstes Abenteuer'
   const totalDays = daysBetween(trip.startDate, trip.endDate).length
   let stampNum: number
   let stampLabel: string
@@ -131,12 +130,8 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
       />
       <div style={{ padding: '14px 20px 0', display: 'flex', gap: 14, alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <div style={{ minWidth: 0 }}>
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <div style={{ font: 'var(--type-display-l)', marginTop: 6, textWrap: 'pretty' }}>{trip.name}</div>
-          <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 8 }}>
-            {dateRange(trip.startDate, trip.endDate)}
-            {data && ` · ${data.members.dabei}${isPast ? ' waren dabei' : ' dabei'}`}
-          </div>
+          <div style={{ font: 'var(--type-display-l)', textWrap: 'pretty' }}>{trip.name}</div>
+          <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 6 }}>{dateRange(trip.startDate, trip.endDate)}</div>
         </div>
         <Stamp value={stampNum} label={stampLabel} />
       </div>

@@ -28,15 +28,16 @@ export function ProfileHeader() {
         }
       />
       {profile && (
-        <div style={{ padding: '14px 20px 0', display: 'flex', alignItems: 'center', gap: 14 }}>
-          <Avatar person={profile} style={{ width: 64, height: 64, fontSize: 18, border: '1.5px solid var(--ink)' }} />
+        // Title top left like on Übersicht and Extras (picture on the right, like the stamp), so it doesn't jump.
+        <div style={{ padding: '14px 20px 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14 }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ font: 'var(--type-display-l)' }}>{profile.fullName ?? profile.name}</div>
-            <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 4 }}>
+            <div style={{ font: 'var(--type-display-l)', textWrap: 'pretty' }}>{profile.fullName ?? profile.name}</div>
+            <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 6 }}>
               {profile.homeTown ? `${profile.homeTown} · ` : ''}
               {profile.stats.trips} {profile.stats.trips === 1 ? 'Reise' : 'Reisen'} mit der Herde
             </div>
           </div>
+          <Avatar person={profile} style={{ width: 64, height: 64, flex: 'none', fontSize: 18, border: '1.5px solid var(--ink)' }} />
         </div>
       )}
       <div style={{ padding: '16px 16px 0', display: 'flex', gap: 6 }}>
