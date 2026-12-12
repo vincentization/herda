@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { vColor, vCompanion } from "../schema";
+import { vColor, vCompanion, vDogLook } from "../schema";
 
 export const COLORS = ["lake", "terracotta", "sage", "mustard", "plum", "khaki"] as const;
 export type Color = (typeof COLORS)[number];
@@ -13,6 +13,7 @@ export const vPerson = v.object({
   initials: v.string(), // "NW"
   color: vColor,
   companion: v.optional(vCompanion), // Kind / Hund: drawn as a little dog or child instead of initials
+  dogLook: v.optional(vDogLook), // Hunde: which dog head
 });
 export type Person = Infer<typeof vPerson>;
 
@@ -41,6 +42,7 @@ export function personOf(user: Doc<"users">): Person {
     initials: initialsOf(full),
     color: user.color ?? colorFor(user._id),
     ...(user.companion ? { companion: user.companion } : {}),
+    ...(user.companion === "hund" && user.dogLook ? { dogLook: user.dogLook } : {}),
   };
 }
 

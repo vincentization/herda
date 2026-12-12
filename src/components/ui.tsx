@@ -4,7 +4,8 @@ import type { CSSProperties, ReactNode } from 'react'
 
 export type Color = 'terracotta' | 'sage' | 'mustard' | 'lake' | 'plum' | 'khaki'
 export type Companion = 'kind' | 'hund'
-export type Person = { id: string; name: string; initials: string; color: Color; companion?: Companion | null }
+export type DogLook = 'schlapp' | 'spitz' | 'knick' | 'wuschel' | 'mops'
+export type Person = { id: string; name: string; initials: string; color: Color; companion?: Companion | null; dogLook?: DogLook | null }
 
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(' ')
 
@@ -173,23 +174,84 @@ export function StatTile({ value, label, center, style }: { value: ReactNode; la
 
 /* ---------- People ---------- */
 
-type AvatarPerson = Pick<Person, 'initials' | 'color'> & { companion?: Companion | null }
+type AvatarPerson = Pick<Person, 'initials' | 'color'> & { companion?: Companion | null; dogLook?: DogLook | null }
+
+/** The five dog heads to pick from in die Herde (stroke icons, 24×24, same face on each). */
+const DOG_HEADS: Record<DogLook, ReactNode> = {
+  // Schlappohren
+  schlapp: (
+    <>
+      <path d="M7 11.2c0-3.4 2.2-5.7 5-5.7s5 2.3 5 5.7v2.2c0 3.2-2.2 5.6-5 5.6s-5-2.4-5-5.6Z" />
+      <path d="M8.6 6.1C6.3 5.4 4.1 7 3.9 9.8c-.2 2.6.6 5 2 5.6 1 .4 1.7-.6 1.7-1.6V9.6c0-1.4.4-2.6 1-3.5Z" fill="currentColor" stroke="none" />
+      <path d="M15.4 6.1c2.3-.7 4.5.9 4.7 3.7.2 2.6-.6 5-2 5.6-1 .4-1.7-.6-1.7-1.6V9.6c0-1.4-.4-2.6-1-3.5Z" fill="currentColor" stroke="none" />
+      <circle cx="10.1" cy="11.6" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="13.9" cy="11.6" r="1.2" fill="currentColor" stroke="none" />
+      <ellipse cx="12" cy="14.5" rx="1.45" ry="1" fill="currentColor" stroke="none" />
+      <path d="M12 15.4v.7M10.8 16.4c.45.45.9.45 1.2 0 .3.45.75.45 1.2 0" strokeWidth="1.2" />
+    </>
+  ),
+  // Spitzohren (Husky, Schäferhund)
+  spitz: (
+    <>
+      <path d="M6.6 12.4c0-3.3 2.4-5.6 5.4-5.6s5.4 2.3 5.4 5.6v.9c0 3.3-2.4 5.7-5.4 5.7s-5.4-2.4-5.4-5.7Z" />
+      <path d="M7.2 8.9 6.3 3.6c-.1-.6.5-1 1-.7l3.4 2.6" fill="currentColor" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M16.8 8.9l.9-5.3c.1-.6-.5-1-1-.7l-3.4 2.6" fill="currentColor" stroke="currentColor" strokeWidth="1.2" />
+      <circle cx="10" cy="12.4" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="14" cy="12.4" r="1.2" fill="currentColor" stroke="none" />
+      <ellipse cx="12" cy="15.1" rx="1.45" ry="1" fill="currentColor" stroke="none" />
+      <path d="M12 16v.7M10.8 17c.45.45.9.45 1.2 0 .3.45.75.45 1.2 0" strokeWidth="1.2" />
+    </>
+  ),
+  // Knickohren (Terrier)
+  knick: (
+    <>
+      <path d="M7.2 12c0-3.3 2.1-5.6 4.8-5.6s4.8 2.3 4.8 5.6v1.3c0 3.2-2.1 5.7-4.8 5.7s-4.8-2.5-4.8-5.7Z" />
+      <path d="M4.6 7.4c1.4-2.2 4-3 6.3-2L6.9 10.9c-.4.6-1.3.5-1.6-.2Z" fill="currentColor" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M19.4 7.4c-1.4-2.2-4-3-6.3-2l4 5.5c.4.6 1.3.5 1.6-.2Z" fill="currentColor" stroke="currentColor" strokeWidth="1.2" />
+      <circle cx="10.1" cy="12.3" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="13.9" cy="12.3" r="1.2" fill="currentColor" stroke="none" />
+      <ellipse cx="12" cy="15" rx="1.45" ry="1" fill="currentColor" stroke="none" />
+      <path d="M12 15.9v.7M10.8 16.9c.45.45.9.45 1.2 0 .3.45.75.45 1.2 0" strokeWidth="1.2" />
+    </>
+  ),
+  // Wuschel (Pudel): topknot and curly ears
+  wuschel: (
+    <>
+      <path d="M7.6 11.8c0-2.9 2-4.8 4.4-4.8s4.4 1.9 4.4 4.8v1.8c0 3-2 5.4-4.4 5.4s-4.4-2.4-4.4-5.4Z" />
+      <path d="M8.6 7.2c-.8-1.6.3-3.2 1.8-3 .5-1.3 2.7-1.3 3.2 0 1.5-.2 2.6 1.4 1.8 3-1.1-.9-2.2-1.2-3.4-1.2s-2.3.3-3.4 1.2Z" fill="currentColor" stroke="none" />
+      <circle cx="5.6" cy="9.6" r="1.7" fill="currentColor" stroke="none" />
+      <circle cx="5" cy="12.4" r="1.7" fill="currentColor" stroke="none" />
+      <circle cx="5.8" cy="15" r="1.6" fill="currentColor" stroke="none" />
+      <circle cx="18.4" cy="9.6" r="1.7" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12.4" r="1.7" fill="currentColor" stroke="none" />
+      <circle cx="18.2" cy="15" r="1.6" fill="currentColor" stroke="none" />
+      <circle cx="10.2" cy="11.9" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="13.8" cy="11.9" r="1.2" fill="currentColor" stroke="none" />
+      <ellipse cx="12" cy="14.7" rx="1.45" ry="1" fill="currentColor" stroke="none" />
+      <path d="M12 15.6v.7M10.8 16.599999999999998c.45.45.9.45 1.2 0 .3.45.75.45 1.2 0" strokeWidth="1.2" />
+    </>
+  ),
+  // Mops: wide head, small folded ears, wrinkles
+  mops: (
+    <>
+      <path d="M5.4 12.6c0-3.8 2.9-6.5 6.6-6.5s6.6 2.7 6.6 6.5c0 3.9-2.9 6.4-6.6 6.4s-6.6-2.5-6.6-6.4Z" />
+      <path d="M7.2 7.4 4.6 7.2c-.6 0-.9.6-.6 1.1L5.6 10.4" fill="currentColor" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M16.8 7.4l2.6-.2c.6 0 .9.6.6 1.1l-1.6 2.1" fill="currentColor" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M10.2 8.7c1.1-.6 2.5-.6 3.6 0M10.8 10c.8-.3 1.6-.3 2.4 0" strokeWidth="1.1" />
+      <circle cx="9.3" cy="12.2" r="1.35" fill="currentColor" stroke="none" />
+      <circle cx="14.7" cy="12.2" r="1.35" fill="currentColor" stroke="none" />
+      <ellipse cx="12" cy="14.3" rx="1.7" ry="1.1" fill="currentColor" stroke="none" />
+      <path d="M12 15.3v.6M9.6 15.9c.8.9 1.7.9 2.4 0 .7.9 1.6.9 2.4 0" strokeWidth="1.2" />
+    </>
+  ),
+}
 
 /** Kinder and Hunde: a small face instead of initials (stroke icons, 24×24). */
-export function CompanionIcon({ companion, size = 16 }: { companion: Companion; size?: number }) {
+export function CompanionIcon({ companion, dogLook, size = 16 }: { companion: Companion; dogLook?: DogLook | null; size?: number | string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {companion === 'hund' ? (
-        <>
-          {/* puppy: round head, long floppy ears, big eyes, nose and a little smile */}
-          <path d="M7 11.2c0-3.4 2.2-5.7 5-5.7s5 2.3 5 5.7v2.2c0 3.2-2.2 5.6-5 5.6s-5-2.4-5-5.6Z" />
-          <path d="M8.6 6.1C6.3 5.4 4.1 7 3.9 9.8c-.2 2.6.6 5 2 5.6 1 .4 1.7-.6 1.7-1.6V9.6c0-1.4.4-2.6 1-3.5Z" fill="currentColor" stroke="none" />
-          <path d="M15.4 6.1c2.3-.7 4.5.9 4.7 3.7.2 2.6-.6 5-2 5.6-1 .4-1.7-.6-1.7-1.6V9.6c0-1.4-.4-2.6-1-3.5Z" fill="currentColor" stroke="none" />
-          <circle cx="10.1" cy="11.6" r="1.2" fill="currentColor" stroke="none" />
-          <circle cx="13.9" cy="11.6" r="1.2" fill="currentColor" stroke="none" />
-          <ellipse cx="12" cy="14.5" rx="1.45" ry="1" fill="currentColor" stroke="none" />
-          <path d="M12 15.4v.7M10.8 16.4c.45.45.9.45 1.2 0 .3.45.75.45 1.2 0" strokeWidth="1.2" />
-        </>
+        DOG_HEADS[dogLook ?? 'schlapp']
       ) : (
         <>
           {/* child: round face with a fringe of hair, eyes and a smile */}
@@ -214,7 +276,7 @@ export function Avatar({ person, size = 'md', style }: { person: AvatarPerson; s
       style={style}
       title={companion ? COMPANION_NAME[companion] : undefined}
     >
-      {companion ? <CompanionIcon companion={companion} size={size === 'sm' ? 16 : size === 'lg' ? 21 : 19} /> : person.initials}
+      {companion ? <CompanionIcon companion={companion} dogLook={person.dogLook} size="59%" /> : person.initials}
     </span>
   )
 }
@@ -243,7 +305,7 @@ export function SeatRow({ seats, size = 'md', onSeatClick }: { seats: Array<Avat
             ? { background: `var(--${s.color})`, color: INK_TEXT[s.color] ? 'var(--ink)' : 'var(--paper-raised)' }
             : { background: 'var(--paper-raised)', color: 'var(--ink)' }
         const className = cx('hd-seat', size === 'lg' && 'hd-seat--l')
-        const label = size === 'lg' && s ? (s.companion ? <CompanionIcon companion={s.companion} size={15} /> : s.initials) : ''
+        const label = size === 'lg' && s ? (s.companion ? <CompanionIcon companion={s.companion} dogLook={s.dogLook} size={15} /> : s.initials) : ''
         if (onSeatClick && !s) {
           return (
             <button key={i} type="button" className={className} style={{ ...style, cursor: 'pointer', padding: 0 }} onClick={() => onSeatClick(i)} aria-label="Platz nehmen" />
