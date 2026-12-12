@@ -5,6 +5,10 @@ import { setupEmailPassword } from "@convex-dev/auth/methods/email-password/serv
 import { MAIL_FROM, RESEND_API_KEY, SITE_URL } from "./lib/env";
 
 const auth = setupConvexAuth({ component: components.auth });
+
+// Auth mails go through convex/authMail.ts, which sends them in the herda layout and in German
+// before handing them to Resend. It takes the same arguments as the Resend component's sendEmail.
+const brandedMail = internal.authMail.send as unknown as typeof components.resend.lib.sendEmail;
 export const { signOut, refreshSession, isAuthenticated } = auth;
 
 export const { sendEmailMagicLink, signInWithEmailMagicLink } =
@@ -12,7 +16,7 @@ export const { sendEmailMagicLink, signInWithEmailMagicLink } =
     component: components.authEmail,
     emailSender: {
       kind: "resend",
-      sendEmail: components.resend.lib.sendEmail,
+      sendEmail: brandedMail,
       apiKey: RESEND_API_KEY,
       from: MAIL_FROM,
     },
@@ -37,7 +41,7 @@ export const {
   passwordComponent: components.authPassword,
   emailSender: {
     kind: "resend",
-    sendEmail: components.resend.lib.sendEmail,
+    sendEmail: brandedMail,
     apiKey: RESEND_API_KEY,
     from: MAIL_FROM,
   },
