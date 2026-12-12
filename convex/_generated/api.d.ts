@@ -32,6 +32,7 @@ import type * as recipes from "../recipes.js";
 import type * as rides from "../rides.js";
 import type * as roster from "../roster.js";
 import type * as seed from "../seed.js";
+import type * as standIns from "../standIns.js";
 import type * as stay from "../stay.js";
 import type * as trips from "../trips.js";
 import type * as users from "../users.js";
@@ -67,6 +68,7 @@ declare const fullApi: ApiFromModules<{
   rides: typeof rides;
   roster: typeof roster;
   seed: typeof seed;
+  standIns: typeof standIns;
   stay: typeof stay;
   trips: typeof trips;
   users: typeof users;

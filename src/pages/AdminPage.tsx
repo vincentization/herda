@@ -169,18 +169,14 @@ function Modules({ trip }: { trip: Trip }) {
   )
 }
 
-/* ---------- Einladungen ---------- */
+/* ---------- Einladen: Reise-Link + offene Namen ---------- */
 
 function Invitations({ trip }: { trip: Trip }) {
-  const list = useQuery(api.invitations.listForTrip, { tripId: trip.id })
-  const invite = useMutation(api.invitations.invite)
-  const remind = useMutation(api.invitations.remind)
+  const open = useQuery(api.standIns.list, { tripId: trip.id })
+  const members = useQuery(api.admin.members, { tripId: trip.id })
   const remindMember = useMutation(api.invitations.remindMember)
+  const makeParticipant = useMutation(api.standIns.makeParticipant)
   const [copied, setCopied] = useState(false)
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reminded, setReminded] = useState<Set<string>>(() => new Set())
 
@@ -197,89 +193,64 @@ function Invitations({ trip }: { trip: Trip }) {
     }
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    const address = email.trim()
-    const who = name.trim()
-    if (!address || !who) return
-    setBusy(true)
-    setError(null)
-    setNotice(null)
-    try {
-      const r = await invite({ tripId: trip.id, name: who, email: address })
-      const result = r.result
-      switch (result) {
-        case 'invited':
-          setNotice(r.emailSent ? `Einladung an ${address} geschickt.` : `Einladung gespeichert, die E-Mail konnte aber nicht gesendet werden.`)
-          break
-        case 'added':
-          setNotice(`${address} hat schon ein Konto und ist jetzt dabei.`)
-          break
-        case 'alreadyMember':
-          setNotice(`${address} ist schon dabei.`)
-          break
-        default:
-          throw new Error(result satisfies never)
-      }
-      setEmail('')
-      setName('')
-    } catch (err) {
-      setError(errorText(err))
-    }
-    setBusy(false)
-  }
-
-  async function nudge(key: string, run: () => Promise<{ emailSent: boolean }>) {
+  async function nudge(userId: Id<'users'>) {
     setError(null)
     try {
-      const r = await run()
+      const r = await remindMember({ tripId: trip.id, userId })
       if (!r.emailSent) setError('Die Erinnerung konnte nicht gesendet werden.')
-      else setReminded((s) => new Set(s).add(key))
+      else setReminded((s) => new Set(s).add(userId))
     } catch (err) {
       setError(errorText(err))
     }
   }
 
-  const pending = list?.pending ?? []
-  const maybe = list?.maybe ?? []
-  const meta = [pending.length ? `${pending.length} offen` : null, maybe.length ? `${maybe.length} vielleicht` : null].filter(Boolean).join(' · ')
+  async function promote(userId: Id<'users'>) {
+    setError(null)
+    try {
+      await makeParticipant({ tripId: trip.id, userId })
+    } catch (err) {
+      setError(errorText(err))
+    }
+  }
+
+  const pending = open ?? []
+  const guests = (members ?? []).filter((m) => m.status === 'gast' && !m.isSelf)
+  const openIds = new Set(pending.map((p) => p.id))
+  const maybe = (members ?? []).filter((m) => m.status === 'vielleicht' && !openIds.has(m.person.id))
+  const meta = [
+    pending.length ? `${pending.length} offen` : null,
+    guests.length ? `${guests.length} ${guests.length === 1 ? 'Gast' : 'Gäste'}` : null,
+    maybe.length ? `${maybe.length} vielleicht` : null,
+  ].filter(Boolean).join(' · ')
 
   return (
     <Slip>
-      <SlipHead title="Einladungen" meta={meta || undefined} alert />
+      <SlipHead title="Einladen" meta={meta || undefined} alert />
+      <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)', marginTop: 8 }}>
+        Schick allen diesen Link. Nach der Anmeldung wählt jede Person ihren Namen aus der Herde aus. Namen trägst du in der Herde ein. Wer nicht auf der Liste steht, kommt als Gast dazu und zählt erst mit, wenn du ihn aufnimmst.
+      </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
         <Input value={shownLink} onChange={() => {}} readOnly style={{ flex: 1 }} />
         <Button onClick={() => void copy()}>{copied ? 'Kopiert' : 'Kopieren'}</Button>
       </div>
-      {!trip.archived && (
-        <form onSubmit={submit} style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-          <Input value={name} onChange={setName} placeholder="Name" autoComplete="off" style={{ flex: '1 1 120px' }} />
-          <Input type="email" value={email} onChange={setEmail} placeholder="E-Mail-Adresse" autoComplete="off" style={{ flex: '2 1 180px' }} />
-          <Button type="submit" disabled={busy || !email.trim() || !name.trim()}>
-            Einladen
-          </Button>
-        </form>
-      )}
-      {(notice || error) && (
-        <div style={{ marginTop: 8 }}>
-          {notice && <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)' }}>{notice}</div>}
-          <ErrorText>{error}</ErrorText>
-        </div>
-      )}
-      {pending.length + maybe.length > 0 && (
+      <ErrorText>{error}</ErrorText>
+      {pending.length + guests.length + maybe.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
           {pending.map((p) => (
             <PersonRow key={p.id} person={p} name={p.name}>
-              <RemindButton done={reminded.has(p.id)} disabled={trip.archived} onClick={() => void nudge(p.id, () => remind({ invitationId: p.id }))} />
+              <Chip tone="quiet">Noch nicht angemeldet</Chip>
             </PersonRow>
           ))}
-          {maybe.map((p) => (
-            <PersonRow key={p.id} person={p} name={p.name}>
-              <RemindButton
-                done={reminded.has(p.id)}
-                disabled={trip.archived}
-                onClick={() => void nudge(p.id, () => remindMember({ tripId: trip.id, userId: p.id }))}
-              />
+          {guests.map((m) => (
+            <PersonRow key={m.person.id} person={m.person} name={m.person.name}>
+              <Button size="sm" disabled={trip.archived} onClick={() => void promote(m.person.id)}>
+                Aufnehmen
+              </Button>
+            </PersonRow>
+          ))}
+          {maybe.map((m) => (
+            <PersonRow key={m.person.id} person={m.person} name={m.person.name}>
+              <RemindButton done={reminded.has(m.person.id)} disabled={trip.archived} onClick={() => void nudge(m.person.id)} />
             </PersonRow>
           ))}
         </div>
@@ -310,11 +281,14 @@ function PersonRow({ person, name, children }: { person: Parameters<typeof Avata
 
 function OrgaTeam({ trip }: { trip: Trip }) {
   const members = useQuery(api.admin.members, { tripId: trip.id })
+  const openNames = useQuery(api.standIns.list, { tripId: trip.id })
   const setRole = useMutation(api.admin.setRole)
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const orgas = (members ?? []).filter((m) => m.role === 'orga')
-  const others = (members ?? []).filter((m) => m.role !== 'orga' && m.status !== 'abgesagt')
+  // Names nobody has picked yet can't be Orga: whoever picks them would not take the role over.
+  const openIds = new Set((openNames ?? []).map((p) => p.id))
+  const others = (members ?? []).filter((m) => m.role !== 'orga' && m.status !== 'abgesagt' && !openIds.has(m.person.id))
 
   async function promote(userId: Id<'users'>) {
     setError(null)

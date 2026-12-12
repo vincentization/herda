@@ -3,7 +3,6 @@ import { components } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import { currentUser, requireUserId } from "./lib/access";
-import { mergePlaceholder } from "./lib/placeholders";
 import { colorFor, displayName, initialsOf } from "./lib/people";
 import { vColor } from "./schema";
 
@@ -78,10 +77,7 @@ export const setPassword = mutation({
   },
 });
 
-/**
- * Mirror the verified email onto the user and accept pending email invitations
- * for it (creates memberships, sets the active trip). Idempotent.
- */
+/** Mirror the verified email onto the user. Idempotent. */
 async function syncUser(ctx: MutationCtx, userId: Id<"users">) {
   const user = await ctx.db.get("users", userId);
   if (!user) return;
@@ -89,27 +85,6 @@ async function syncUser(ctx: MutationCtx, userId: Id<"users">) {
   if (email && email.toLowerCase() !== user.email) {
     await ctx.db.patch("users", userId, { email: email.toLowerCase() });
   }
-  const address = (email ?? user.email)?.toLowerCase();
-  if (!address) return;
-  const pending = await ctx.db
-    .query("invitations")
-    .withIndex("by_email_and_status", (q) => q.eq("email", address).eq("status", "pending"))
-    .take(50);
-  let activeTripId = user.activeTripId;
-  for (const inv of pending) {
-    // Take over the stand-in's place (seat, bed, duties …) before anything else.
-    if (inv.userId) await mergePlaceholder(ctx, inv.tripId, inv.userId, userId);
-    const existing = await ctx.db
-      .query("memberships")
-      .withIndex("by_tripId_and_userId", (q) => q.eq("tripId", inv.tripId).eq("userId", userId))
-      .unique();
-    if (!existing) {
-      await ctx.db.insert("memberships", { tripId: inv.tripId, userId, role: "member", status: "dabei" });
-    }
-    await ctx.db.patch("invitations", inv._id, { status: "accepted", userId: undefined });
-    activeTripId = activeTripId ?? inv.tripId;
-  }
-  if (activeTripId !== user.activeTripId) await ctx.db.patch("users", userId, { activeTripId });
 }
 
 /** Client calls this once after sign-in (covers the first sign-in, where the email is recorded after createUser). */

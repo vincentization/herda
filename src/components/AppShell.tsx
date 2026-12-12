@@ -5,6 +5,7 @@ import { useConvexAuth, useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import { NAV_TABS, tabOf } from '../lib/routes'
 import { SessionContext } from '../lib/session'
+import { ClaimScreen } from './ClaimScreen'
 import { GruschelBanner } from './GruschelBanner'
 import { UndoProvider } from './UndoToast'
 import { Loading } from './ui'
@@ -23,6 +24,8 @@ export function AppShell() {
 function SignedIn() {
   const me = useQuery(api.users.me)
   const trip = useQuery(api.trips.active)
+  // "Wer bist du?" after joining via the trip link while names are still open.
+  const claim = useQuery(api.standIns.claimPrompt, trip ? { tripId: trip.id } : 'skip')
   const ensure = useMutation(api.users.ensure)
   const ensured = useRef(false)
   const { pathname } = useLocation()
@@ -43,8 +46,10 @@ function SignedIn() {
     void ensure({})
   }, [ensure])
 
-  if (me === undefined || trip === undefined) return <div className="app"><Loading /></div>
+  if (me === undefined || trip === undefined || (trip && claim === undefined)) return <div className="app"><Loading /></div>
   if (me === null) return <Navigate to="/anmelden" replace />
+  // Before onboarding: picking a name (or entering one as Gast) also sets the account's name.
+  if (trip && claim) return <ClaimScreen tripId={trip.id} tripName={claim.tripName} people={claim.people} myName={me.fullName} />
   if (me.needsOnboarding && pathname !== '/profil/bearbeiten') return <Navigate to="/profil/bearbeiten?willkommen=1" replace />
 
   return (

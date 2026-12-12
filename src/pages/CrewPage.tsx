@@ -7,9 +7,9 @@ import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { TripModuleLayout } from '../components/layouts'
 import { Avatar, Button, ButtonRow, Chip, ErrorText, Field, Loading, Sheet, Slip, Stack, TextField } from '../components/ui'
-import { useSession, type ActiveTrip } from '../lib/session'
+import { useIsOrga, useSession, type ActiveTrip } from '../lib/session'
 
-type Invited = { id: Id<'invitations'>; email: string; name: string }
+type OpenName = { id: Id<'users'>; name: string }
 
 function errorText(e: unknown): string {
   return e instanceof ConvexError && typeof e.data === 'string' ? e.data : 'Das hat nicht geklappt. Versuch es nochmal.'
@@ -24,13 +24,24 @@ export default function CrewPage() {
 function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
   const crew = useQuery(api.crew.list, { tripId: trip.id })
   const [copied, setCopied] = useState(false)
-  const [inviting, setInviting] = useState(false)
-  const [editing, setEditing] = useState<Invited | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<OpenName | null>(null)
+  const [guest, setGuest] = useState<OpenName | null>(null)
+  const isOrga = useIsOrga()
   const [notice, setNotice] = useState<string | null>(null)
 
-  async function copyLink() {
+  async function shareLink() {
+    const url = `${window.location.origin}/j/${trip.joinCode}`
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: trip.name, text: `Komm zu „${trip.name}“ auf herda:`, url })
+        return
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') return
+      }
+    }
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/j/${trip.joinCode}`)
+      await navigator.clipboard.writeText(url)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
@@ -38,8 +49,10 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
     }
   }
 
+  const open = crew?.members.filter((m) => m.placeholder).length ?? 0
+
   const sub = crew
-    ? [`${crew.dabei} dabei`, `${crew.vielleicht} vielleicht`].join(' · ')
+    ? [`${crew.dabei} dabei`, `${crew.vielleicht} vielleicht`, crew.gaeste ? `${crew.gaeste} ${crew.gaeste === 1 ? 'Gast' : 'Gäste'}` : null].filter(Boolean).join(' · ')
     : undefined
 
   return (
@@ -51,11 +64,13 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
           <div className="hd-slip" style={{ padding: '6px 14px' }}>
             {crew.members.map((m) => {
               const parts: string[] = []
-              if (m.invitation) parts.push('Eingeladen, noch nicht angemeldet')
+              if (m.placeholder) parts.push('Noch nicht angemeldet')
+              if (m.status === 'gast') parts.push('Zählt bei der Planung noch nicht mit')
               if (trip.modules.rides) parts.push(m.car ?? (m.takesTrain ? 'Reist individuell an' : 'Braucht einen Platz'))
               if (trip.modules.stay) parts.push(m.room ?? 'Noch kein Bett')
-              const tag = m.tag ?? (m.invitation ? 'Eingeladen' : m.status === 'vielleicht' ? 'Vielleicht' : null)
-              const inv = m.invitation
+              const tag = m.status === 'gast' ? 'Gast' : (m.tag ?? (m.placeholder ? 'Offen' : m.status === 'vielleicht' ? 'Vielleicht' : null))
+              const openName = m.placeholder ? { id: m.person.id, name: m.placeholder.name } : null
+              const guestOf = m.status === 'gast' && isOrga && !m.isSelf ? { id: m.person.id, name: m.person.name } : null
               const content = (
                 <>
                   <Avatar person={m.person} size="lg" />
@@ -66,7 +81,7 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
                   {tag && <Chip tone="quiet">{tag}</Chip>}
                 </>
               )
-              if (!inv || trip.archived) {
+              if ((!openName && !guestOf) || trip.archived) {
                 return (
                   <div key={m.person.id} style={rowStyle}>
                     {content}
@@ -77,7 +92,7 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
                 <button
                   key={m.person.id}
                   type="button"
-                  onClick={() => setEditing(inv)}
+                  onClick={() => (openName ? setEditing(openName) : setGuest(guestOf))}
                   style={{ ...rowStyle, width: '100%', background: 'none', border: 'none', borderBottom: rowStyle.borderBottom, textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
                 >
                   {content}
@@ -86,54 +101,45 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
             })}
           </div>
           {notice && <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)' }}>{notice}</div>}
+          {!trip.archived && open > 0 && (
+            <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>
+              {open === 1 ? '1 Name ist' : `${open} Namen sind`} noch offen. Wer den Link öffnet, wählt nach der Anmeldung seinen Namen aus und übernimmt Auto, Bett und Dienste.
+            </div>
+          )}
           <ButtonRow>
             {!trip.archived && (
-              <Button variant="primary" onClick={() => { setNotice(null); setInviting(true) }}>
-                Jemanden einladen
+              <Button variant="primary" onClick={() => { setNotice(null); setAdding(true) }}>
+                Mitreisende hinzufügen
               </Button>
             )}
-            <Button onClick={() => void copyLink()}>{copied ? 'Kopiert' : 'Link kopieren'}</Button>
+            <Button onClick={() => void shareLink()}>{copied ? 'Link kopiert' : 'Link teilen'}</Button>
           </ButtonRow>
         </Stack>
       )}
-      {inviting && <InviteSheet tripId={trip.id} onClose={() => setInviting(false)} onDone={(msg) => { setInviting(false); setNotice(msg) }} />}
-      {editing && <EditInviteSheet invited={editing} modules={trip.modules} onClose={() => setEditing(null)} />}
+      {adding && <AddSheet tripId={trip.id} onClose={() => setAdding(false)} onDone={(msg) => { setAdding(false); setNotice(msg) }} />}
+      {guest && <GuestSheet tripId={trip.id} person={guest} onClose={() => setGuest(null)} onDone={(msg) => { setGuest(null); setNotice(msg) }} />}
+      {editing && <EditSheet tripId={trip.id} person={editing} modules={trip.modules} onClose={() => setEditing(null)} />}
     </TripModuleLayout>
   )
 }
 
 const rowStyle = { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1.5px solid var(--paper-sunk)' } as const
 
-function InviteSheet({ tripId, onClose, onDone }: { tripId: Id<'trips'>; onClose: () => void; onDone: (notice: string) => void }) {
-  const invite = useMutation(api.invitations.invite)
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+function AddSheet({ tripId, onClose, onDone }: { tripId: Id<'trips'>; onClose: () => void; onDone: (notice: string) => void }) {
+  const add = useMutation(api.standIns.add)
+  const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const ready = name.trim() !== '' && email.trim() !== ''
+  const names = text.split(/[\n,]/).map((n) => n.trim()).filter(Boolean)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!ready) return
+    if (names.length === 0) return
     setBusy(true)
     setError(null)
     try {
-      const r = await invite({ tripId, name: name.trim(), email: email.trim() })
-      const n = name.trim()
-      const result = r.result
-      switch (result) {
-        case 'invited':
-          onDone(r.emailSent ? `${n} ist eingeladen. Die E-Mail ist unterwegs.` : `${n} ist eingeladen, die E-Mail konnte aber nicht gesendet werden.`)
-          break
-        case 'added':
-          onDone(`${n} hat schon ein Konto und ist jetzt dabei.`)
-          break
-        case 'alreadyMember':
-          onDone(`${n} ist schon dabei.`)
-          break
-        default:
-          throw new Error(result satisfies never)
-      }
+      const n = await add({ tripId, names })
+      onDone(n === 1 ? `${names[0]} steht jetzt in der Herde.` : `${n} Namen stehen jetzt in der Herde.`)
     } catch (err) {
       setError(errorText(err))
       setBusy(false)
@@ -141,18 +147,27 @@ function InviteSheet({ tripId, onClose, onDone }: { tripId: Id<'trips'>; onClose
   }
 
   return (
-    <Sheet title="Jemanden einladen" onClose={onClose}>
+    <Sheet title="Mitreisende hinzufügen" onClose={onClose}>
       <form onSubmit={submit}>
         <Slip style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <TextField label="Name" value={name} onChange={setName} placeholder="Vorname" autoComplete="off" />
-          <TextField label="E-Mail" type="email" value={email} onChange={setEmail} placeholder="name@beispiel.de" autoComplete="off" />
+          <Field label="Namen">
+            <textarea
+              className="hd-input"
+              rows={5}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={'Anna\nBen\nCarla'}
+              autoComplete="off"
+              style={{ width: '100%', resize: 'vertical', font: 'var(--type-body-s)' }}
+            />
+          </Field>
           <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>
-            Die Person bekommt eine E-Mail mit dem Link zur Reise und steht bis dahin schon in der Herde.
+            Ein Name pro Zeile. Du kannst sie sofort für Autos, Zimmer und Dienste einplanen. Sobald sich jemand über den Link anmeldet, wählt er seinen Namen aus und übernimmt alles.
           </div>
           <ErrorText>{error}</ErrorText>
           <ButtonRow>
-            <Button type="submit" variant="primary" disabled={busy || !ready}>
-              Einladen
+            <Button type="submit" variant="primary" disabled={busy || names.length === 0}>
+              {names.length > 1 ? `${names.length} hinzufügen` : 'Hinzufügen'}
             </Button>
           </ButtonRow>
         </Slip>
@@ -161,10 +176,44 @@ function InviteSheet({ tripId, onClose, onDone }: { tripId: Id<'trips'>; onClose
   )
 }
 
-function EditInviteSheet({ invited, modules, onClose }: { invited: Invited; modules: { rides: boolean; stay: boolean }; onClose: () => void }) {
-  const rename = useMutation(api.invitations.rename)
-  const cancel = useMutation(api.invitations.cancel)
-  const [name, setName] = useState(invited.name)
+function GuestSheet({ tripId, person, onClose, onDone }: { tripId: Id<'trips'>; person: OpenName; onClose: () => void; onDone: (notice: string) => void }) {
+  const makeParticipant = useMutation(api.standIns.makeParticipant)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function promote() {
+    setBusy(true)
+    setError(null)
+    try {
+      await makeParticipant({ tripId, userId: person.id })
+      onDone(`${person.name} ist jetzt Teilnehmer und zählt bei der Planung mit.`)
+    } catch (err) {
+      setError(errorText(err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet title={person.name} onClose={onClose}>
+      <Slip style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)' }}>
+          {person.name} ist über den Link als Gast dazugekommen und zählt bei Küchendienst, Brötchen und Plätzen noch nicht mit.
+        </div>
+        <ErrorText>{error}</ErrorText>
+        <ButtonRow>
+          <Button variant="primary" disabled={busy} onClick={() => void promote()}>
+            Als Teilnehmer aufnehmen
+          </Button>
+        </ButtonRow>
+      </Slip>
+    </Sheet>
+  )
+}
+
+function EditSheet({ tripId, person, modules, onClose }: { tripId: Id<'trips'>; person: OpenName; modules: { rides: boolean; stay: boolean }; onClose: () => void }) {
+  const rename = useMutation(api.standIns.rename)
+  const remove = useMutation(api.standIns.remove)
+  const [name, setName] = useState(person.name)
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -184,32 +233,32 @@ function EditInviteSheet({ invited, modules, onClose }: { invited: Invited; modu
   function save(e: FormEvent) {
     e.preventDefault()
     if (!name.trim()) return
-    void run(() => rename({ invitationId: invited.id, name: name.trim() }))
+    void run(() => rename({ tripId, userId: person.id, name: name.trim() }))
   }
 
   return (
-    <Sheet title="Einladung" onClose={onClose}>
+    <Sheet title={person.name} onClose={onClose}>
       <form onSubmit={save}>
         <Slip style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <TextField label="Name" value={name} onChange={setName} autoComplete="off" />
           <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>
-            Eingeladen als {invited.email}. Noch nicht angemeldet.
+            Noch nicht angemeldet. Wer sich über den Link anmeldet und diesen Namen wählt, übernimmt Zimmer, Platz und Dienste.
           </div>
           <ButtonRow>
-            <Button type="submit" variant="primary" disabled={busy || !name.trim() || name.trim() === invited.name}>
+            <Button type="submit" variant="primary" disabled={busy || !name.trim() || name.trim() === person.name}>
               Namen speichern
             </Button>
           </ButtonRow>
-          <Placement invitationId={invited.id} modules={modules} onError={setError} />
+          <Placement tripId={tripId} userId={person.id} modules={modules} onError={setError} />
           <ErrorText>{error}</ErrorText>
           <ButtonRow>
             {confirmDelete ? (
-              <Button disabled={busy} onClick={() => void run(() => cancel({ invitationId: invited.id }))}>
+              <Button disabled={busy} onClick={() => void run(() => remove({ tripId, userId: person.id }))}>
                 Wirklich löschen
               </Button>
             ) : (
               <Button variant="ghost" disabled={busy} onClick={() => setConfirmDelete(true)}>
-                Einladung löschen
+                Aus der Herde entfernen
               </Button>
             )}
           </ButtonRow>
@@ -219,10 +268,10 @@ function EditInviteSheet({ invited, modules, onClose }: { invited: Invited; modu
   )
 }
 
-function Placement({ invitationId, modules, onError }: { invitationId: Id<'invitations'>; modules: { rides: boolean; stay: boolean }; onError: (e: string | null) => void }) {
-  const data = useQuery(api.invitations.placement, { invitationId })
-  const setRoom = useMutation(api.invitations.setRoom)
-  const setCar = useMutation(api.invitations.setCar)
+function Placement({ tripId, userId, modules, onError }: { tripId: Id<'trips'>; userId: Id<'users'>; modules: { rides: boolean; stay: boolean }; onError: (e: string | null) => void }) {
+  const data = useQuery(api.standIns.placement, { tripId, userId })
+  const setRoom = useMutation(api.standIns.setRoom)
+  const setCar = useMutation(api.standIns.setCar)
   if (!data || (!modules.stay && !modules.rides)) return null
 
   async function run(action: () => Promise<null>) {
@@ -241,7 +290,7 @@ function Placement({ invitationId, modules, onError }: { invitationId: Id<'invit
           <select
             className="hd-input"
             value={data.roomId ?? ''}
-            onChange={(e) => void run(() => setRoom({ invitationId, roomId: (e.target.value || null) as Id<'rooms'> | null }))}
+            onChange={(e) => void run(() => setRoom({ tripId, userId, roomId: (e.target.value || null) as Id<'rooms'> | null }))}
           >
             <option value="">Noch kein Bett</option>
             {data.rooms.map((r) => (
@@ -257,7 +306,7 @@ function Placement({ invitationId, modules, onError }: { invitationId: Id<'invit
           <select
             className="hd-input"
             value={data.carId ?? ''}
-            onChange={(e) => void run(() => setCar({ invitationId, carId: (e.target.value || null) as Id<'cars'> | null }))}
+            onChange={(e) => void run(() => setCar({ tripId, userId, carId: (e.target.value || null) as Id<'cars'> | null }))}
           >
             <option value="">Noch kein Platz</option>
             {data.cars.map((c) => (

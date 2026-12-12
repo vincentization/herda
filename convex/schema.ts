@@ -60,9 +60,11 @@ export const vDutyKind = v.union(
   v.literal("Aufräumen"),
 );
 
+export const vMemberStatus = v.union(v.literal("dabei"), v.literal("vielleicht"), v.literal("abgesagt"), v.literal("gast"));
+
 export default defineSchema({
   // App users. Created by Convex Auth (magic link) via users.createUser.
-  // `email` mirrors the verified primary address (needed to match invitations).
+  // `email` mirrors the verified primary address.
   users: defineTable({
     email: v.optional(v.string()),
     name: v.optional(v.string()),
@@ -76,8 +78,9 @@ export default defineSchema({
     snores: v.optional(v.boolean()),
     activeTripId: v.optional(v.id("trips")),
     hasPassword: v.optional(v.boolean()), // set once the account has a password
-    // Invited by email but not registered yet: a stand-in so they count as a full member
-    // (seat, bed, duties …). Merged into the real account on first sign-in, see lib/placeholders.
+    // Platzhalter: a name the Orga put on the trip before the person has an account. Counts as
+    // a full member (seat, bed, duties …) and is taken over by whoever picks it after joining
+    // via the trip link ("Wer bist du?"), see lib/placeholders.
     pending: v.optional(v.boolean()),
   }).index("by_email", ["email"]),
 
@@ -100,27 +103,18 @@ export default defineSchema({
     tripId: v.id("trips"),
     userId: v.id("users"),
     role: v.union(v.literal("orga"), v.literal("member")),
-    status: v.union(v.literal("dabei"), v.literal("vielleicht"), v.literal("abgesagt")),
+    // "gast": joined via the link but not on the Orga's list. Shows in die Herde, but is not
+    // counted (Küchendienst share, Brötchen, seats needed …) until the Orga makes them a Teilnehmer.
+    status: vMemberStatus,
     // "Ich reise individuell an" (was "Ich nehme den Zug"; field name kept so no data migration is needed).
     takesTrain: v.optional(v.boolean()),
+    // Joined via the trip link: asked "Wer bist du?" until they pick a name from the list
+    // (standIns.claim) or join as Gast under their own name (standIns.joinAsGuest).
+    claimPending: v.optional(v.boolean()),
   })
     .index("by_tripId", ["tripId"])
     .index("by_userId", ["userId"])
     .index("by_tripId_and_userId", ["tripId", "userId"]),
-
-  // Email invitations. Accepted automatically when someone signs in with that address.
-  invitations: defineTable({
-    tripId: v.id("trips"),
-    email: v.string(), // lower-cased
-    name: v.optional(v.string()), // shown in die Herde until they join (older invitations have none)
-    userId: v.optional(v.id("users")), // stand-in user (pending) while the invitation is open
-    invitedBy: v.id("users"),
-    status: v.union(v.literal("pending"), v.literal("accepted")),
-    lastSentAt: v.number(),
-  })
-    .index("by_tripId", ["tripId"])
-    .index("by_email_and_status", ["email", "status"])
-    .index("by_tripId_and_email", ["tripId", "email"]),
 
   // ---- Wer fährt ----
   // Vehicles. Any member can add one; the driver is optional ("Fahrer gesucht") and
@@ -272,7 +266,8 @@ export default defineSchema({
     count: v.number(),
   })
     .index("by_tripId_and_date", ["tripId", "date"])
-    .index("by_tripId_and_date_and_userId", ["tripId", "date", "userId"]),
+    .index("by_tripId_and_date_and_userId", ["tripId", "date", "userId"])
+    .index("by_tripId_and_userId", ["tripId", "userId"]),
   // Veraltet: day-based meals and duties, migrated by roster:migrateLegacy.
   meals: defineTable({
     tripId: v.id("trips"),
