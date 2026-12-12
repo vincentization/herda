@@ -277,7 +277,7 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
               ) : (
                 <Slip style={{ padding: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ font: 'var(--type-display-xs)' }}>Splid</div>
+                    <div className="hd-slip__title">Splid</div>
                     <div style={{ font: 'var(--type-caption)', color: 'var(--ink-2)', marginTop: 4 }}>Gemeinsame Ausgaben</div>
                   </div>
                   <ButtonLink href={trip.splidUrl} size="sm" style={{ flex: 'none' }}>
@@ -359,7 +359,7 @@ function TodaySlip({
 function Tile({ title, onClick, children }: { title: string; onClick: () => void; children?: ReactNode }) {
   return (
     <Slip onClick={onClick} style={{ padding: 14 }}>
-      <div style={{ font: 'var(--type-display-xs)' }}>{title}</div>
+      <div className="hd-slip__title">{title}</div>
       {children}
     </Slip>
   )
