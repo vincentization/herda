@@ -1,5 +1,7 @@
 // Abzeichen (Profil): seven things you do on trips, three levels each. Counted live from the
 // trip data of the signed-in user; nothing is stored.
+// They are meant to be a surprise: the client only learns the name of the highest level reached.
+// Level counts, names of the next levels, what they need and the progress never leave the server.
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
@@ -19,16 +21,6 @@ export type BadgeKey = Infer<typeof vBadgeKey>;
 /** What a level counts: most badges count one thing; Beerpong starts with games, then wins. */
 type Metric = "listen" | "fruehstueck" | "kueche" | "spiele" | "siege" | "reisen" | "fahrer" | "fotos";
 
-const UNITS: Record<Metric, [string, string]> = {
-  listen: ["Listenpunkt", "Listenpunkte"],
-  fruehstueck: ["Frühstücksdienst", "Frühstücksdienste"],
-  kueche: ["Küchendienst", "Küchendienste"],
-  spiele: ["Spiel", "Spiele"],
-  siege: ["Sieg", "Siege"],
-  reisen: ["Reise", "Reisen"],
-  fahrer: ["Fahrt", "Fahrten"],
-  fotos: ["Foto", "Fotos"],
-};
 
 type Level = { name: string; need: number; metric: Metric };
 
@@ -100,12 +92,8 @@ const BADGES: Array<{ key: BadgeKey; title: string; levels: [Level, Level, Level
 
 const vBadge = v.object({
   key: vBadgeKey,
-  title: v.string(), // "Frühstück"
-  level: v.number(), // 0 = noch nicht, 1–3
-  name: v.string(), // name of the reached level, else of the first one
-  levels: v.array(v.object({ name: v.string(), need: v.number(), unit: v.string() })),
-  // Progress toward the next level (null once all three are reached).
-  next: v.union(v.null(), v.object({ name: v.string(), have: v.number(), need: v.number(), unit: v.string() })),
+  // Name of the highest level reached ("Kaffeekocher"), null while none is.
+  name: v.union(v.string(), v.null()),
 });
 
 /** Counts for every metric, across all trips the user joined (not abgesagt). */
@@ -172,8 +160,6 @@ async function countsOf(ctx: QueryCtx, userId: Id<"users">, today: string): Prom
   return c;
 }
 
-const unit = (metric: Metric, n: number) => UNITS[metric][n === 1 ? 0 : 1];
-
 /** All seven badges of the signed-in user. `today` (ISO day, from the client) decides what is "gemacht". */
 export const mine = query({
   args: { today: v.string() },
@@ -184,17 +170,7 @@ export const mine = query({
     return BADGES.map((b) => {
       let level = 0;
       while (level < 3 && counts[b.levels[level].metric] >= b.levels[level].need) level += 1;
-      const nextLevel = level < 3 ? b.levels[level] : null;
-      return {
-        key: b.key,
-        title: b.title,
-        level,
-        name: b.levels[Math.max(0, level - 1)].name,
-        levels: b.levels.map((l) => ({ name: l.name, need: l.need, unit: unit(l.metric, l.need) })),
-        next: nextLevel
-          ? { name: nextLevel.name, have: counts[nextLevel.metric], need: nextLevel.need, unit: unit(nextLevel.metric, nextLevel.need) }
-          : null,
-      };
+      return { key: b.key, name: level > 0 ? b.levels[level - 1].name : null };
     });
   },
 });

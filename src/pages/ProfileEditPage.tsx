@@ -7,7 +7,6 @@ import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
 import { Avatar, Button, ButtonRow, Checkbox, ErrorText, Field, Loading, Slip, Stack, TextField, type Color } from '../components/ui'
 import { useSession } from '../lib/session'
-import { InstallHint } from '../components/InstallHint'
 import { passwordErrorText } from '../lib/authErrors'
 
 type Profile = NonNullable<FunctionReturnType<typeof api.profile.get>>
@@ -170,7 +169,6 @@ function ProfileForm({ profile, onboarding }: { profile: Profile; onboarding: bo
             ))}
           </div>
         </Slip>
-        {onboarding && <InstallHint />}
         <ErrorText>{error}</ErrorText>
         <ButtonRow>
           <Button variant="primary" type="submit" disabled={saving}>

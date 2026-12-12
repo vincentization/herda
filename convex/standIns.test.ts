@@ -147,3 +147,41 @@ describe("Platzhalter + Wer bist du?", () => {
     });
   });
 });
+
+describe("Kinder und Hunde", () => {
+  test("fahren mit, machen keinen Küchendienst, fahren nicht selbst und sind bei Wer bist du? nicht wählbar", async () => {
+    const { t, orga, tripId, carId, as, newUser } = await setup();
+    await as(orga).mutation(api.standIns.add, { tripId, names: ["Anna"] });
+    await as(orga).mutation(api.standIns.add, { tripId, names: ["Mia"], companion: "kind" });
+    await as(orga).mutation(api.standIns.add, { tripId, names: ["Bello"], companion: "hund" });
+
+    const crew = await as(orga).query(api.crew.list, { tripId });
+    expect(crew).toMatchObject({ dabei: 2, kinder: 1, hunde: 1 });
+    const bello = crew.members.find((m) => m.person.name === "Bello")!;
+    expect(bello.companion).toBe("hund");
+
+    // Wer fährt: a seat yes, the wheel no.
+    await as(orga).mutation(api.standIns.setCar, { tripId, userId: bello.person.id, carId });
+    const rides = await as(orga).query(api.rides.list, { tripId });
+    expect(rides.cars[0].passengers.map((p) => p.name)).toContain("Bello");
+    expect(rides.candidates.map((c) => c.person.name)).not.toContain("Bello");
+    expect(rides.candidates.map((c) => c.person.name)).not.toContain("Mia");
+    const otherCar = await t.run((ctx) => ctx.db.insert("cars", { tripId, name: "Kombi", from: "Bern", seats: 4 }));
+    await expect(
+      as(orga).mutation(api.rides.place, { tripId, userId: bello.person.id, to: { kind: "driver", carId: otherCar } }),
+    ).rejects.toThrow("Kinder und Hunde können nicht fahren");
+
+    // Küchendienst: only the people.
+    const plan = await as(orga).query(api.roster.plan, { tripId });
+    expect(plan.people.map((p) => p.person.name).sort()).toEqual(["Anna", "Orga"]);
+    expect(plan.groupSize).toBe(2);
+
+    // Wer bist du?: only Anna.
+    const neu = await newUser("neu@x.ch");
+    await as(neu).mutation(api.invitations.joinByCode, { code: "ski-26" });
+    const prompt = await as(neu).query(api.standIns.claimPrompt, { tripId });
+    expect(prompt?.people.map((p) => p.name)).toEqual(["Anna"]);
+    const mia = crew.members.find((m) => m.person.name === "Mia")!.person.id;
+    await expect(as(neu).mutation(api.standIns.claim, { tripId, userId: mia })).rejects.toThrow();
+  });
+});

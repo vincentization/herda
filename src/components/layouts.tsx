@@ -150,14 +150,14 @@ function useSwipeBack(ref: RefObject<HTMLElement | null>, onBack: () => void) {
 
 /**
  * Layout for trip modules (Wer fährt, Einkauf, Mitbringliste, Küchendienst, Unterkunft, Herde, Galerie):
- * spokes of the Reise hub, so a back bar to Übersicht with the trip name as eyebrow.
+ * spokes of the Reise hub, so a back bar to Übersicht; no eyebrow, the title sits level with the back button.
  * Redirects home when there is no active trip or the module is switched off.
  */
-export function TripModuleLayout({ module, title, sub, children }: { module: ModuleKey; title: ReactNode; sub?: ReactNode; children: ReactNode }) {
+export function TripModuleLayout({ module, title, sub, action, children }: { module: ModuleKey; title: ReactNode; sub?: ReactNode; /** Top right of the nav bar, e.g. the pencil (EditButton glass) or "Link teilen". */ action?: ReactNode; children: ReactNode }) {
   const { trip } = useSession()
   if (!trip || !trip.modules[module]) return <Navigate to="/" replace />
   return (
-    <SpokeScreen back="/" backLabel="Reise" eyebrow={trip.name} title={title} sub={sub}>
+    <SpokeScreen back="/" backLabel="Reise" title={title} sub={sub} action={action}>
       {children}
     </SpokeScreen>
   )
@@ -172,10 +172,13 @@ export function SubpageLayout({ back, backLabel, eyebrow, title, sub, action, ch
   )
 }
 
-/** Wordmark header used on Übersicht / Extras / Profil. */
+/**
+ * Wordmark header used on Übersicht / Extras / Profil. Always 44px high (the round buttons on Übersicht), so the
+ * wordmark and the page title below it sit at the same spot on every hub whatever is on the right.
+ */
 export function TopBar({ right }: { right?: ReactNode }) {
   return (
-    <div style={{ position: 'relative', padding: 'var(--top-gap) 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 42 }}>
+    <div style={{ position: 'relative', padding: 'var(--top-gap) 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: 44, boxSizing: 'content-box' }}>
       <span className="hd-wordmark">herda</span>
       {right}
     </div>

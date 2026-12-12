@@ -161,13 +161,19 @@ async function ensureMeal(ctx: MutationCtx, trip: Doc<"trips">, date: string, sl
   return doc;
 }
 
-/** Members who share the work: everyone "dabei" (invited people included). */
+/** Members who share the work: everyone "dabei" (invited people included), but no Kinder or Hunde. */
 async function workers(ctx: QueryCtx, tripId: Id<"trips">): Promise<Id<"users">[]> {
   const ms = await ctx.db
     .query("memberships")
     .withIndex("by_tripId", (q) => q.eq("tripId", tripId))
     .take(200);
-  return ms.filter((m) => m.status === "dabei").map((m) => m.userId);
+  const out: Id<"users">[] = [];
+  for (const m of ms) {
+    if (m.status !== "dabei") continue;
+    if ((await ctx.db.get("users", m.userId))?.companion) continue;
+    out.push(m.userId);
+  }
+  return out;
 }
 
 /** Fair share: everyone does `base`, `extra` people one more. */

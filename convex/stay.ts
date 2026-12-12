@@ -15,6 +15,20 @@ function clean(value: string, max: number, label: string): string | undefined {
   return s === "" ? undefined : s;
 }
 
+/** A web address: "airbnb.ch/rooms/1" becomes "https://airbnb.ch/rooms/1"; anything else is refused. */
+function cleanLink(value: string): string | undefined {
+  const s = clean(value, 500, "Link");
+  if (!s) return undefined;
+  const withScheme = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  try {
+    const url = new URL(withScheme);
+    if (!url.hostname.includes(".")) throw new Error("no domain");
+    return url.toString();
+  } catch {
+    throw new ConvexError("Das ist kein gültiger Link");
+  }
+}
+
 /** Orga of a trip that is not archived. */
 async function requireWritableOrga(ctx: MutationCtx, tripId: Id<"trips">) {
   const m = await requireOrga(ctx, tripId);
@@ -30,6 +44,7 @@ export const get = query({
       name: nullableString,
       summary: nullableString,
       address: nullableString,
+      link: nullableString,
       checkIn: nullableString,
       checkOut: nullableString,
       wifiName: nullableString,
@@ -81,6 +96,7 @@ export const get = query({
         name: s.name ?? null,
         summary: s.summary ?? null,
         address: s.address ?? null,
+        link: s.link ?? null,
         checkIn: s.checkIn ?? null,
         checkOut: s.checkOut ?? null,
         wifiName: s.wifiName ?? null,
@@ -125,6 +141,8 @@ export const update = mutation({
     name: v.string(),
     summary: v.string(),
     address: v.string(),
+    // Optional so an older open client that doesn't know the field keeps the stored link.
+    link: v.optional(v.string()),
     checkIn: v.string(),
     checkOut: v.string(),
     wifiName: v.string(),
@@ -137,7 +155,7 @@ export const update = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requireWritableOrga(ctx, args.tripId);
+    const { trip } = await requireWritableOrga(ctx, args.tripId);
     if (args.houseRules.length > 30) throw new ConvexError("Zu viele Hausregeln (max. 30)");
     const houseRules = args.houseRules.map((r) => clean(r, 200, "Hausregel")).filter((r): r is string => !!r);
     await ctx.db.patch("trips", args.tripId, {
@@ -145,6 +163,7 @@ export const update = mutation({
         name: clean(args.name, 60, "Name"),
         summary: clean(args.summary, 120, "Kurzbeschreibung"),
         address: clean(args.address, 160, "Adresse"),
+        link: args.link === undefined ? trip.stay?.link : cleanLink(args.link),
         checkIn: clean(args.checkIn, 40, "Check-in"),
         checkOut: clean(args.checkOut, 40, "Check-out"),
         wifiName: clean(args.wifiName, 60, "WLAN"),

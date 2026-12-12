@@ -1,17 +1,22 @@
 // In-app toasts (design "Einstieg: Glocke & Toast"): each notification is shown once as a toast,
-// then it waits in Neuigkeiten. For now: Gruscheln, and from 20 Uhr the Brötchen question.
+// then it waits in Neuigkeiten. For now: Gruscheln, from 20 Uhr the Brötchen question, and on the first
+// start (not installed yet) the hint to put herda on the home screen.
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { todayISO } from '../lib/dates'
+import { useInstallPrompt, useOfferInstall } from '../lib/install'
 import { markToastShown, toastShown } from '../lib/notifications'
-import { Avatar, Button } from './ui'
+import { InstallHint } from './InstallHint'
+import { Avatar, Button, Sheet } from './ui'
 
 /** Same hour as the push reminder (convex/pushNode.ts). */
 const ROLLS_HOUR = 20
 const GRUSCHEL_MS = 8000
+/** Shown once per device, on the first start in the browser. */
+const INSTALL_KEY = 'install'
 
 /** Current hour, updated every minute (so the 20-Uhr toast appears while the app is open). */
 function useHour(): number {
@@ -33,13 +38,18 @@ export function NotificationToast({ tripId }: { tripId: Id<'trips'> | undefined 
   const [, setTick] = useState(0)
   const [busy, setBusy] = useState(false)
   const hour = useHour()
+  const offerInstall = useOfferInstall()
+  const install = useInstallPrompt()
+  const [installSheet, setInstallSheet] = useState(false)
 
   const gruschel = inbox?.news.find((n) => n.unread && !toastShown(`gruschel:${n.id}`))
   const rollsFor = inbox?.needs.rollsFor
   const rollsKey = rollsFor ? `broetchen:${tripId}:${rollsFor}` : null
   const showRolls = rollsKey !== null && hour >= ROLLS_HOUR && !toastShown(rollsKey) && !new URLSearchParams(search).has('broetchen')
 
-  const toast = gruschel ? { key: `gruschel:${gruschel.id}` } : showRolls ? { key: rollsKey } : null
+  const showInstall = offerInstall && !toastShown(INSTALL_KEY)
+
+  const toast = gruschel ? { key: `gruschel:${gruschel.id}` } : showRolls ? { key: rollsKey } : showInstall ? { key: INSTALL_KEY } : null
   const close = () => {
     if (toast) markToastShown(toast.key)
     setTick((t) => t + 1)
@@ -56,7 +66,42 @@ export function NotificationToast({ tripId }: { tripId: Id<'trips'> | undefined 
     return () => window.clearTimeout(t)
   }, [gruschelKey])
 
-  if (!toast) return null
+  const sheet = installSheet && (
+    <Sheet title="herda als App" onClose={() => setInstallSheet(false)}>
+      <div style={{ padding: '14px 4px 0' }}>
+        <InstallHint />
+      </div>
+    </Sheet>
+  )
+
+  if (!toast) return sheet || null
+
+  if (toast.key === INSTALL_KEY) {
+    return (
+      <div className="notify-toast-region">
+        <div className="notify-toast notify-toast--task" role="status">
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="hd-eyebrow" style={{ color: 'var(--terracotta-deep)' }}>herda als App</div>
+            <div style={{ font: '600 14px/1.3 var(--font-ui)', marginTop: 2 }}>Leg herda auf deinen Home-Bildschirm</div>
+          </div>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => {
+              close()
+              if (install) void install()
+              else setInstallSheet(true)
+            }}
+          >
+            {install ? 'Installieren' : 'So geht’s'}
+          </Button>
+          <button type="button" className="notify-toast__close" aria-label="Schließen" onClick={close}>
+            ×
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   if (gruschel) {
     const back = () => {

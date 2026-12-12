@@ -1,11 +1,11 @@
 // LOGIN (design: "Herda App v4 DE" → LOGIN). Email + password, or a sign-in link by email (same account).
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { useConvexAuth } from 'convex/react'
+import { useConvexAuth, useMutation } from 'convex/react'
 import { useSendEmailMagicLink, type SendResult } from '@convex-dev/auth/methods/email-magic-link/react'
 import { useSignInWithEmailPassword, useStartPasswordRecovery } from '@convex-dev/auth/methods/email-password/react'
 import { api } from '../../convex/_generated/api'
-import { Button, ErrorText, Loading } from '../components/ui'
+import { Button, ErrorText, Loading, Segmented } from '../components/ui'
 import { passwordErrorText } from '../lib/authErrors'
 
 /** sessionStorage key for the page to open after sign-in (read by MagicLinkPage). */
@@ -35,16 +35,76 @@ const labelStyle = { display: 'flex', flexDirection: 'column', gap: 6 } as const
 const labelText = { font: '600 12px var(--font-ui)', color: 'var(--ink-2)' } as const
 const fullWidth = { width: '100%', justifyContent: 'center' } as const
 
-/** "Link gesendet" confirmation, for the sign-in link as well as password recovery. */
-function Sent({ children, onBack, back }: { children: ReactNode; onBack: () => void; back: string }) {
+/**
+ * "Link gesendet" confirmation, for the sign-in link as well as password recovery. With `codeFor`, the
+ * sign-in mail also carries a 6-digit code: typing it here signs in without opening the link in this browser.
+ */
+function Sent({ children, onBack, back, codeFor }: { children: ReactNode; onBack: () => void; back: string; codeFor?: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
       <div style={{ font: 'var(--type-body)', textWrap: 'pretty' }}>{children}</div>
-      <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)' }}>Öffne ihn in diesem Browser. Er gilt 10 Minuten.</div>
+      <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)' }}>
+        {codeFor ? 'Öffne den Link in diesem Browser oder gib den Code aus der Mail hier ein. Beides gilt 10 Minuten.' : 'Öffne ihn in diesem Browser. Er gilt 10 Minuten.'}
+      </div>
+      {codeFor && <CodeForm email={codeFor} />}
       <div>
         <Button variant="ghost" size="sm" onClick={onBack}>{back}</Button>
       </div>
     </div>
+  )
+}
+
+/** The 6-digit code from the sign-in mail: traded for the link's code, then signed in like the link. */
+function CodeForm({ email }: { email: string }) {
+  const redeem = useMutation(api.loginCodes.redeem)
+  const navigate = useNavigate()
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const digits = code.replace(/\D/g, '')
+    if (digits.length !== 6) {
+      setError('Der Code hat 6 Ziffern.')
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const emailCode = await redeem({ email, code: digits })
+      if (emailCode) {
+        navigate(`/anmelden/link?code=${encodeURIComponent(emailCode)}`, { replace: true })
+        return
+      }
+      setError('Der Code stimmt nicht oder ist abgelaufen. Nimm den aus der neusten Mail.')
+    } catch {
+      setError('Das hat nicht geklappt. Versuch es nochmal.')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <form onSubmit={(e) => void submit(e)} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <label htmlFor="login-code" style={labelText}>Code aus der Mail</label>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <input
+          id="login-code"
+          name="code"
+          className="hd-input"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9 ]*"
+          maxLength={7}
+          placeholder="123456"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          style={{ flex: 1, minWidth: 0, font: '600 18px/1 var(--font-ui)', letterSpacing: '.2em' }}
+        />
+        <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Moment …' : 'Anmelden'}</Button>
+      </div>
+      <ErrorText>{error}</ErrorText>
+    </form>
   )
 }
 
@@ -108,7 +168,7 @@ function SignInForm({ email, setEmail }: { email: string; setEmail: (v: string) 
 
   if (sent) {
     return sent.kind === 'link' ? (
-      <Sent onBack={() => setSent(null)} back="Zurück">
+      <Sent onBack={() => setSent(null)} back="Zurück" codeFor={sent.to}>
         Wir haben dir einen Anmeldelink an <strong>{sent.to}</strong> geschickt.
       </Sent>
     ) : (
@@ -194,7 +254,7 @@ function SignUpForm({ email, setEmail }: { email: string; setEmail: (v: string) 
 
   if (sentTo) {
     return (
-      <Sent onBack={() => setSentTo(null)} back="Andere Adresse verwenden">
+      <Sent onBack={() => setSentTo(null)} back="Andere Adresse verwenden" codeFor={sentTo}>
         Fast geschafft! Wir haben dir einen Bestätigungslink an <strong>{sentTo}</strong> geschickt.
       </Sent>
     )
@@ -235,7 +295,8 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
-  const [intent, setIntent] = useState<Intent>(params.get('neu') !== null ? 'signup' : 'signin')
+  // New people are the ones who get lost, so the page opens on "Neu bei herda".
+  const [intent, setIntent] = useState<Intent>('signup')
 
   useEffect(() => {
     if (next) sessionStorage.setItem(NEXT_KEY, next)
@@ -262,7 +323,15 @@ export default function LoginPage() {
         </div>
         <div className="hd-slip hd-slip--l">
           <span className="hd-tape" />
-          <div className="hd-eyebrow">{intent === 'signup' ? 'Konto erstellen' : 'Anmelden'}</div>
+          <Segmented
+            label="Konto erstellen oder anmelden"
+            options={[
+              { value: 'signup', label: 'Neu bei herda' },
+              { value: 'signin', label: 'Ich habe ein Konto' },
+            ]}
+            value={intent}
+            onChange={setIntent}
+          />
           {intent === 'signup' ? <SignUpForm email={email} setEmail={setEmail} /> : <SignInForm email={email} setEmail={setEmail} />}
         </div>
         <form onSubmit={join} className="hd-slip hd-slip--callout" style={{ boxShadow: 'none', padding: 14 }}>
@@ -273,16 +342,6 @@ export default function LoginPage() {
             <Button type="submit">Beitreten</Button>
           </div>
         </form>
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4, font: 'var(--type-body-s)', color: 'var(--ink-2)' }}>
-          {intent === 'signup' ? 'Schon ein Konto?' : 'Neu bei herda?'}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setIntent(intent === 'signup' ? 'signin' : 'signup')}
-          >
-            {intent === 'signup' ? 'Anmelden' : 'Konto erstellen'}
-          </Button>
-        </div>
       </div>
     </div>
   )

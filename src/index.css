@@ -44,6 +44,9 @@ img, video, canvas { max-width: 100%; }
   /* iOS 26 softens everything just below the status bar (scroll-edge blur/fade, a bit deeper than the
      safe area). Top bars start this far below the safe area so logo and buttons stay clear of it. */
   --top-gap: 16px;
+  /* Pill nav's distance from the screen bottom: like the iOS 26 floating tab bar, it sits over the lower part of
+     the safe area, just clear of the home indicator (≈22px on Face ID iPhones), not on top of the whole inset. */
+  --nav-bottom: max(22px, calc(env(safe-area-inset-bottom) - 12px));
 }
 .app {
   width: 100%;
@@ -52,18 +55,18 @@ img, video, canvas { max-width: 100%; }
   min-height: 100dvh;
   position: relative;
   padding-top: env(safe-area-inset-top);
-  padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  padding-bottom: calc(88px + var(--nav-bottom));
 }
 /* Floating pill nav «Fließende Pille» (design "Herda Hauptmenü 5a"): glass pill with icon + label,
    a terracotta indicator that slides to the active tab, and a paper fade behind it. */
 .app-nav-fade {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; pointer-events: none;
-  height: calc(120px + env(safe-area-inset-bottom));
+  height: calc(98px + var(--nav-bottom));
   background: linear-gradient(rgba(244, 238, 226, 0), rgba(244, 238, 226, .85) 55%, var(--paper));
 }
 .app-nav {
   position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 20;
+  bottom: var(--nav-bottom); z-index: 20;
   width: 292px; box-sizing: border-box; padding: 6px;
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   border-radius: 999px; border: 1.5px solid var(--ink);
@@ -169,7 +172,7 @@ img, video, canvas { max-width: 100%; }
   left: 50%;
   transform: translateX(-50%);
   width: min(448px, calc(100% - 32px));
-  bottom: calc(100px + env(safe-area-inset-bottom));
+  bottom: calc(78px + var(--nav-bottom));
   z-index: 40;
   pointer-events: none;
 }
@@ -273,11 +276,12 @@ img, video, canvas { max-width: 100%; }
 .car-seat--driver { background: var(--paper); border: var(--border); }
 .car-seat--missing { justify-content: center; color: var(--terracotta-deep); border-style: dashed; padding-left: 10px; }
 .car-seat--free {
-  justify-content: center; border: 1.5px dashed var(--ink-3); background: transparent;
-  color: var(--ink-3); font-weight: 500; padding-left: 10px;
+  /* Empty seat: a blank bubble the size of a person chip. */
+  justify-content: center; width: 72px; padding: 0; box-sizing: border-box;
+  border: 1.5px solid var(--ink-3); background: transparent;
 }
 button.car-seat--free { cursor: pointer; }
-button.car-seat--free:hover { color: var(--ink); border-color: var(--ink); }
+button.car-seat--free:hover { border-color: var(--ink); }
 
 .drop-hint { font: var(--type-meta); color: var(--ink-3); }
 .drop-zone { border-radius: 16px; transition: box-shadow 120ms, transform 120ms; }

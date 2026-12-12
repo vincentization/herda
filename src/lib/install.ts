@@ -60,3 +60,9 @@ export function useInstallPrompt(): (() => Promise<void>) | null {
     notify()
   }
 }
+
+/** Worth suggesting here: not installed yet, and a phone (steps) or a browser with its own install prompt. */
+export function useOfferInstall(): boolean {
+  const install = useInstallPrompt()
+  return !isInstalled() && (platform() !== 'other' || install !== null)
+}

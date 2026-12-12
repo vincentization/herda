@@ -67,15 +67,14 @@ describe("Abzeichen", () => {
 
     const badges = await t.withIdentity({ subject: `${me}|s` }).query(api.badges.mine, { today: TODAY });
     const by = Object.fromEntries(badges.map((b) => [b.key, b]));
-    expect(by.reisen.level).toBe(1);
-    expect(by.reisen.next).toMatchObject({ name: "Herdentier", have: 1, need: 5 });
-    expect(by.fahrer.level).toBe(1);
-    expect(by.fruehstueck).toMatchObject({ level: 1, name: "Kaffeekocher" });
-    expect(by.kueche.level).toBe(0);
-    expect(by.kueche.next).toMatchObject({ have: 1, need: 2, unit: "Küchendienste" });
-    expect(by.listen.level).toBe(1); // 6 added + 4 checked = 10
-    expect(by.beerpong.level).toBe(1); // 5 games
-    expect(by.beerpong.next).toMatchObject({ name: "Becherschreck", have: 2, unit: "Siege" });
-    expect(by.fotos.level).toBe(0);
+    expect(by.reisen.name).toBe("Frischling");
+    expect(by.fahrer.name).toBe("Sonntagsfahrer");
+    expect(by.fruehstueck.name).toBe("Kaffeekocher");
+    expect(by.kueche.name).toBeNull(); // 1 of 2
+    expect(by.listen.name).toBe("Abhak-Azubi"); // 6 added + 4 checked = 10
+    expect(by.beerpong.name).toBe("Bierdeckel-Rookie"); // 5 games, 2 wins
+    expect(by.fotos.name).toBeNull();
+    // Nothing about levels or progress reaches the client.
+    expect(Object.keys(by.reisen).sort()).toEqual(["key", "name"]);
   });
 });

@@ -3,6 +3,7 @@ import type { Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import { requireMember } from "./lib/access";
 import { displayName, peopleByIds, vPerson } from "./lib/people";
+import { vCompanion } from "./schema";
 
 const rank = (s: "dabei" | "vielleicht" | "gast") => (s === "dabei" ? 0 : s === "vielleicht" ? 1 : 2);
 
@@ -10,9 +11,11 @@ const rank = (s: "dabei" | "vielleicht" | "gast") => (s === "dabei" ? 0 : s === 
 export const list = query({
   args: { tripId: v.id("trips") },
   returns: v.object({
-    dabei: v.number(),
+    dabei: v.number(), // people only; Kinder and Hunde are counted on their own
     vielleicht: v.number(),
     gaeste: v.number(),
+    kinder: v.number(),
+    hunde: v.number(),
     members: v.array(
       v.object({
         person: vPerson,
@@ -25,6 +28,7 @@ export const list = query({
         tag: v.union(v.literal("Orga"), v.literal("Fährt"), v.null()),
         // Platzhalter: on the list, but nobody has picked this name yet (full name for editing).
         placeholder: v.union(v.null(), v.object({ name: v.string() })),
+        companion: v.union(vCompanion, v.null()), // Kind / Hund
       }),
     ),
   }),
@@ -72,9 +76,11 @@ export const list = query({
       visible.map((m) => m.userId),
     );
     const placeholders = new Map<Id<"users">, string>();
+    const companions = new Map<Id<"users">, "kind" | "hund">();
     for (const m of visible) {
       const u = await ctx.db.get("users", m.userId);
       if (u?.pending) placeholders.set(m.userId, displayName(u));
+      if (u?.companion) companions.set(m.userId, u.companion);
     }
     const members = [];
     for (const m of visible) {
@@ -91,18 +97,22 @@ export const list = query({
         room: roomOf.get(m.userId) ?? null,
         tag: m.role === "orga" ? ("Orga" as const) : drives ? ("Fährt" as const) : null,
         placeholder: placeholders.has(m.userId) ? { name: placeholders.get(m.userId)! } : null,
+        companion: companions.get(m.userId) ?? null,
       });
     }
     members.sort(
       (a, b) =>
         Number(b.isSelf) - Number(a.isSelf) ||
+        Number(!!a.companion) - Number(!!b.companion) || // Kinder and Hunde after the people
         rank(a.status) - rank(b.status) ||
         a.person.name.localeCompare(b.person.name, "de"),
     );
     return {
-      dabei: ms.filter((m) => m.status === "dabei").length,
-      vielleicht: ms.filter((m) => m.status === "vielleicht").length,
+      dabei: ms.filter((m) => m.status === "dabei" && !companions.has(m.userId)).length,
+      vielleicht: ms.filter((m) => m.status === "vielleicht" && !companions.has(m.userId)).length,
       gaeste: visible.filter((m) => m.status === "gast").length,
+      kinder: [...companions.values()].filter((c) => c === "kind").length,
+      hunde: [...companions.values()].filter((c) => c === "hund").length,
       members,
     };
   },

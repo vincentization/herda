@@ -1,9 +1,10 @@
-// "Add herda to your home screen" card, shown on the welcome screen.
+// "Add herda to your home screen": the steps (inside the sheet that the first-start toast opens, see
+// NotificationToast) and whether to offer it at all.
 // Each step comes with a small drawing of the phone screen, the spot to tap ringed in terracotta.
 // Hidden when herda already runs as an installed app, and on desktops without an install prompt.
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import { isInstalled, platform, useInstallPrompt } from '../lib/install'
-import { Button, Slip } from './ui'
+import { Button } from './ui'
 
 export function InstallHint() {
   const install = useInstallPrompt()
@@ -13,9 +14,8 @@ export function InstallHint() {
 
   const steps = device === 'ios' ? IOS_STEPS : ANDROID_STEPS
   return (
-    <Slip callout>
-      <div className="hd-eyebrow" style={{ color: 'var(--terracotta-deep)' }}>herda als App</div>
-      <div style={{ font: 'var(--type-body-s)', marginTop: 6, textWrap: 'pretty' }}>
+    <div>
+      <div style={{ font: 'var(--type-body-s)', textWrap: 'pretty' }}>
         Leg herda auf deinen Home-Bildschirm. So öffnet es sich wie eine App{device === 'ios' ? ' und du bekommst Benachrichtigungen' : ''}.
       </div>
       {install ? (
@@ -35,7 +35,7 @@ export function InstallHint() {
           ))}
         </ol>
       )}
-    </Slip>
+    </div>
   )
 }
 

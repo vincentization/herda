@@ -68,7 +68,6 @@ export default function NewsPage() {
     <SubpageLayout
       back="/"
       backLabel="Reise"
-      eyebrow={trip?.name}
       title="Neuigkeiten"
       sub={sub}
       action={

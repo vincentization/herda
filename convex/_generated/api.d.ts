@@ -20,6 +20,7 @@ import type * as friends from "../friends.js";
 import type * as groceries from "../groceries.js";
 import type * as inbox from "../inbox.js";
 import type * as invitations from "../invitations.js";
+import type * as loginCodes from "../loginCodes.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_env from "../lib/env.js";
 import type * as lib_mail from "../lib/mail.js";
@@ -60,6 +61,7 @@ declare const fullApi: ApiFromModules<{
   groceries: typeof groceries;
   inbox: typeof inbox;
   invitations: typeof invitations;
+  loginCodes: typeof loginCodes;
   "lib/access": typeof lib_access;
   "lib/env": typeof lib_env;
   "lib/mail": typeof lib_mail;

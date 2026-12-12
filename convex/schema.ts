@@ -34,6 +34,7 @@ export const vStay = v.object({
   name: v.optional(v.string()), // "Chalet Bergsonne"
   summary: v.optional(v.string()), // "6 Zimmer · 16 Schlafplätze · Whirlpool"
   address: v.optional(v.string()),
+  link: v.optional(v.string()), // listing page (Airbnb, Booking, the house's own site …)
   checkIn: v.optional(v.string()), // "Sa 16:00"
   checkOut: v.optional(v.string()), // "Sa 10:00"
   wifiName: v.optional(v.string()),
@@ -60,6 +61,8 @@ export const vDutyKind = v.union(
   v.literal("Aufräumen"),
 );
 
+export const vCompanion = v.union(v.literal("kind"), v.literal("hund"));
+
 export const vMemberStatus = v.union(v.literal("dabei"), v.literal("vielleicht"), v.literal("abgesagt"), v.literal("gast"));
 
 export default defineSchema({
@@ -83,6 +86,10 @@ export default defineSchema({
     // a full member (seat, bed, duties …) and is taken over by whoever picks it after joining
     // via the trip link ("Wer bist du?"), see lib/placeholders.
     pending: v.optional(v.boolean()),
+    // Kinder und Hunde: entries on a trip's list that never get an account (always `pending`).
+    // They take seats in cars and beds, but no Küchendienst, can't drive, and nobody can pick
+    // them in "Wer bist du?".
+    companion: v.optional(vCompanion),
   }).index("by_email", ["email"]),
 
   trips: defineTable({
@@ -364,4 +371,14 @@ export default defineSchema({
     cupsLeft: v.number(), // cups the winners still had standing (1–6); losers always 0
     createdBy: v.id("users"),
   }).index("by_tournamentId", ["tournamentId"]),
+
+  // Short code printed in a sign-in mail, next to the link (convex/loginCodes.ts). Typed into the app,
+  // it stands in for the link's long code, e.g. when the mail opens in another browser than the PWA.
+  loginCodes: defineTable({
+    email: v.string(), // lower case
+    code: v.string(), // 6 digits
+    emailCode: v.string(), // the `code` of the emailed link
+    expiresAt: v.number(),
+    failedAttempts: v.number(),
+  }).index("by_email", ["email"]),
 });

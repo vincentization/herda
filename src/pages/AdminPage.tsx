@@ -29,7 +29,7 @@ export default function AdminPage() {
     </ButtonRow>
   )
   return (
-    <SubpageLayout back="/extras" backLabel="Extras" eyebrow="Orga" title="Admin" sub={trip?.name}>
+    <SubpageLayout back="/extras" backLabel="Extras" title="Admin" sub={trip?.name}>
       <Stack>
         {!trip ? (
           newTrip

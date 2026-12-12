@@ -8,11 +8,16 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { colorFor } from "./people";
 
-/** Create the Platzhalter user and its membership (member, dabei). */
-export async function createPlaceholder(ctx: MutationCtx, tripId: Id<"trips">, name: string): Promise<Id<"users">> {
-  const userId = await ctx.db.insert("users", { name, pending: true, color: colorFor(name.toLowerCase()) });
+/** Create the Platzhalter user (or a Kind / Hund) and its membership (member, dabei). */
+export async function createPlaceholder(ctx: MutationCtx, tripId: Id<"trips">, name: string, companion?: "kind" | "hund"): Promise<Id<"users">> {
+  const userId = await ctx.db.insert("users", { name, pending: true, companion, color: colorFor(name.toLowerCase()) });
   await ctx.db.insert("memberships", { tripId, userId, role: "member", status: "dabei" });
   return userId;
+}
+
+/** A Kind or Hund on the list (never claimed, no Küchendienst, can't drive). */
+export async function isCompanion(ctx: QueryCtx | MutationCtx, userId: Id<"users">): Promise<boolean> {
+  return !!(await ctx.db.get("users", userId))?.companion;
 }
 
 /** A stand-in user, or null when `userId` is a registered account. */

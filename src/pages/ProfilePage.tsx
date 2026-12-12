@@ -11,9 +11,6 @@ import { BadgeMedal, type Badge } from '../components/Badges'
 import { Avatar, Button, Eyebrow, Loading, Slip, Stack } from '../components/ui'
 import { todayISO } from '../lib/dates'
 
-/** How many medals fit next to each other on the hub. */
-const HUB_BADGES = 4
-
 export default function ProfilePage() {
   const profile = useQuery(api.profile.get)
   const [today] = useState(todayISO)
@@ -46,14 +43,15 @@ export default function ProfilePage() {
       ) : (
         <>
           {profile && (
-            <div style={{ padding: '14px 20px 0', display: 'flex', alignItems: 'center', gap: 14 }}>
-              <Avatar person={profile} style={{ width: 64, height: 64, fontSize: 18, border: '1.5px solid var(--ink)' }} />
+            // Title top left like on Übersicht and Extras (picture on the right, like the stamp), so it doesn't jump.
+            <div style={{ padding: '14px 20px 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14 }}>
               <div style={{ minWidth: 0 }}>
-                <h1 style={{ margin: 0, font: 'var(--type-display-l)' }}>{profile.fullName ?? profile.name}</h1>
-                <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 4 }}>
+                <h1 style={{ margin: 0, font: 'var(--type-display-l)', textWrap: 'pretty' }}>{profile.fullName ?? profile.name}</h1>
+                <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-2)', marginTop: 6 }}>
                   {profile.stats.trips} {profile.stats.trips === 1 ? 'Reise' : 'Reisen'} mit der Herde
                 </div>
               </div>
+              <Avatar person={profile} style={{ width: 64, height: 64, flex: 'none', fontSize: 18, border: '1.5px solid var(--ink)' }} />
             </div>
           )}
           <Stack style={{ paddingBottom: 24 }}>
@@ -72,7 +70,7 @@ export default function ProfilePage() {
               </Slip>
             )}
 
-            <BadgesSlip badges={badges} onAll={() => navigate('/profil/abzeichen')} />
+            <BadgesSlip badges={badges} />
 
             {profile && (
               <Slip>
@@ -118,41 +116,36 @@ export default function ProfilePage() {
   )
 }
 
-/** Abzeichen on the hub: the highest ones reached, "+N" for the rest, link to all. */
-function BadgesSlip({ badges, onAll }: { badges: Badge[] | undefined; onAll: () => void }) {
+/**
+ * Abzeichen, kept a surprise: only what you have reached shows, in colour with its name. Underneath, the
+ * other badges as plain circles with their icon, so you see there is more to find, but not what or how.
+ */
+function BadgesSlip({ badges }: { badges: Badge[] | undefined }) {
   if (badges === undefined) return null
-  const levels = badges.reduce((sum, b) => sum + b.level, 0)
-  const earned = badges.filter((b) => b.level > 0).sort((a, b) => b.level - a.level)
-  const shown = earned.slice(0, HUB_BADGES)
-  const rest = badges.length - shown.length
+  const earned = badges.filter((b) => b.name !== null)
+  const hidden = badges.filter((b) => b.name === null)
   return (
     <Slip tape="mustard">
-      <div className="hd-slip__head">
-        <span className="hd-slip__title">Abzeichen</span>
-        <button type="button" className="text-button" onClick={onAll} style={{ font: '600 12px/1.3 var(--font-ui)', color: 'var(--terracotta-deep)' }}>
-          {levels} von {badges.length * 3} · Alle →
-        </button>
-      </div>
-      {shown.length === 0 ? (
+      <div className="hd-slip__title">Abzeichen</div>
+      {earned.length === 0 ? (
         <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)', marginTop: 8, textWrap: 'pretty' }}>
-          Noch keins. Das erste gibt’s nach deiner ersten Reise, Fahrt oder zehn abgehakten Listenpunkten.
+          Noch keins. Mach mit bei der Herde, dann taucht hier das erste auf.
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${HUB_BADGES + 1}, minmax(0, 1fr))`, gap: 6, marginTop: 12 }}>
-          {shown.map((b) => (
-            <div key={b.key} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, textAlign: 'center' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '14px 6px', marginTop: 12 }}>
+          {earned.map((b) => (
+            <div key={b.key} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
               <BadgeMedal badge={b} />
               <span style={{ font: '500 11px/1.25 var(--font-ui)', overflowWrap: 'anywhere' }}>{b.name}</span>
             </div>
           ))}
-          {rest > 0 && (
-            <button type="button" className="text-button" onClick={onAll} aria-label="Alle Abzeichen ansehen" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
-              <span style={{ width: 46, height: 46, boxSizing: 'border-box', borderRadius: '50%', border: '1.5px dashed var(--ink-3)', background: 'var(--paper-sunk)', display: 'grid', placeItems: 'center', font: '600 13px/1 var(--font-ui)' }}>
-                +{rest}
-              </span>
-              <span style={{ font: '500 11px/1.25 var(--font-ui)', color: 'var(--ink-3)' }}>Mehr</span>
-            </button>
-          )}
+        </div>
+      )}
+      {hidden.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14, paddingTop: 14, borderTop: '1.5px solid var(--paper-sunk)' }}>
+          {hidden.map((b) => (
+            <BadgeMedal key={b.key} badge={b} size={34} />
+          ))}
         </div>
       )}
     </Slip>

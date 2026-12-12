@@ -7,6 +7,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { getMembership, requireMember, requireOrga, requireWritableMember } from "./lib/access";
 import { createPlaceholder, getPlaceholder, mergePlaceholder, removePlaceholder } from "./lib/placeholders";
 import { displayName, personOf, vPerson } from "./lib/people";
+import { vCompanion } from "./schema";
 
 /** Person view with the full name (first names alone can be ambiguous on the list). */
 function fullPerson(u: Doc<"users">) {
@@ -22,7 +23,7 @@ function normaliseName(name: string): string {
   return n;
 }
 
-/** Open Platzhalter of a trip (everyone on the list who has not picked their name yet). */
+/** Open Platzhalter of a trip (everyone on the list who has not picked their name yet). Kinder and Hunde are not. */
 async function placeholdersOf(ctx: QueryCtx, tripId: Id<"trips">): Promise<Doc<"users">[]> {
   const ms = await ctx.db
     .query("memberships")
@@ -32,7 +33,7 @@ async function placeholdersOf(ctx: QueryCtx, tripId: Id<"trips">): Promise<Doc<"
   for (const m of ms) {
     if (m.status === "abgesagt") continue;
     const u = await getPlaceholder(ctx, m.userId);
-    if (u) out.push(u);
+    if (u && !u.companion) out.push(u);
   }
   return out.sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "de"));
 }
@@ -47,16 +48,16 @@ async function requireEditable(ctx: MutationCtx, tripId: Id<"trips">, userId: Id
   return { ...access, user };
 }
 
-/** Any member: put one or more names on the trip (one Platzhalter each). */
+/** Any member: put one or more names on the trip (one Platzhalter each, or Kinder / Hunde). */
 export const add = mutation({
-  args: { tripId: v.id("trips"), names: v.array(v.string()) },
+  args: { tripId: v.id("trips"), names: v.array(v.string()), companion: v.optional(vCompanion) },
   returns: v.number(),
-  handler: async (ctx, { tripId, names }) => {
+  handler: async (ctx, { tripId, names, companion }) => {
     await requireWritableMember(ctx, tripId);
     const clean = [...new Set(names.map((n) => n.trim().replace(/\s+/g, " ")).filter(Boolean))].map(normaliseName);
     if (clean.length === 0) throw new ConvexError("Bitte gib mindestens einen Namen ein.");
     if (clean.length > MAX_NAMES) throw new ConvexError(`Höchstens ${MAX_NAMES} Namen auf einmal.`);
-    for (const name of clean) await createPlaceholder(ctx, tripId, name);
+    for (const name of clean) await createPlaceholder(ctx, tripId, name, companion);
     return clean.length;
   },
 });
@@ -202,7 +203,8 @@ export const claim = mutation({
   handler: async (ctx, { tripId, userId }) => {
     const { userId: me, membership } = await requireMember(ctx, tripId);
     if (!membership.claimPending) throw new ConvexError("Du hast deinen Namen schon gewählt.");
-    if (!(await getPlaceholder(ctx, userId)) || !(await getMembership(ctx, tripId, userId))) {
+    const placeholder = await getPlaceholder(ctx, userId);
+    if (!placeholder || placeholder.companion || !(await getMembership(ctx, tripId, userId))) {
       throw new ConvexError("Diesen Namen hat schon jemand gewählt. Such dir einen anderen aus.");
     }
     await mergePlaceholder(ctx, tripId, userId, me);
