@@ -257,7 +257,7 @@ export default function LoginPage() {
         <div style={{ padding: '0 4px' }}>
           <span className="hd-wordmark" style={{ fontSize: 52, lineHeight: 1 }}>herda</span>
           <div style={{ font: 'var(--type-body)', color: 'var(--ink-2)', marginTop: 12, maxWidth: 260, textWrap: 'pretty' }}>
-            Gruppenreisen planen, ohne 80 Nachrichten im Chat.
+            Gruppenreisen ohne Chaos oder so
           </div>
         </div>
         <div className="hd-slip hd-slip--l">

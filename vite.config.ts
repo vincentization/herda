@@ -22,7 +22,7 @@ export default defineConfig({
       manifest: {
         name: 'herda',
         short_name: 'herda',
-        description: 'Gruppenreisen planen, ohne 80 Nachrichten im Chat.',
+        description: 'Gruppenreisen ohne Chaos oder so',
         lang: 'de',
         theme_color: '#f4eee2',
         background_color: '#f4eee2',

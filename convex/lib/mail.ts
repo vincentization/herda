@@ -137,7 +137,7 @@ export function renderMail(m: MailContent): { html: string; text: string } {
     <!-- Footer -->
     <tr><td class="hd-pad" style="padding:26px 28px 0;font:400 12px/1.6 ${SANS};color:${C.ink3};text-align:center;">
       ${e(m.footer)}<br>
-      <span style="font-family:${SERIF};color:${C.terracottaInk};">herda</span> · Gruppenreisen planen, ohne 80 Nachrichten im Chat.
+      <span style="font-family:${SERIF};color:${C.terracottaInk};">herda</span> · Gruppenreisen ohne Chaos oder so
     </td></tr>
 
   </table>
@@ -157,7 +157,7 @@ export function renderMail(m: MailContent): { html: string; text: string } {
     ...(m.details ?? []).flatMap((t) => [t, ""]),
     "--",
     m.footer,
-    "herda – Gruppenreisen planen, ohne 80 Nachrichten im Chat.",
+    "herda – Gruppenreisen ohne Chaos oder so",
   ].join("\n");
 
   return { html, text };
