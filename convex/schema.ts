@@ -75,6 +75,7 @@ export default defineSchema({
     car: v.optional(v.string()), // "Kein Auto · kann fahren"
     skills: v.optional(v.string()), // "Ski, Erste Hilfe"
     emergencyContact: v.optional(v.string()), // "Tim · +41 78 203 11 54"
+    phone: v.optional(v.string()), // "+41 79 412 88 03"
     snores: v.optional(v.boolean()),
     activeTripId: v.optional(v.id("trips")),
     hasPassword: v.optional(v.boolean()), // set once the account has a password
@@ -167,6 +168,7 @@ export default defineSchema({
     done: v.boolean(),
     checkedBy: v.optional(v.id("users")), // wer hat abgehakt
     claimedBy: v.optional(v.id("users")), // veraltet ("Vergeben"), nur für alte Daten
+    createdBy: v.optional(v.id("users")), // wer hat's angelegt (missing on older items); for Abzeichen
   }).index("by_tripId", ["tripId"]),
   // Kategorien der Einkaufsliste, damit auch leere gespeichert bleiben.
   // Items verweisen per Name (groceryItems.group); Gruppen, die nur über Items
@@ -200,6 +202,7 @@ export default defineSchema({
     tripId: v.id("trips"),
     categoryId: v.id("bringCategories"),
     name: v.string(),
+    createdBy: v.optional(v.id("users")), // missing on older items; for Abzeichen
   })
     .index("by_tripId", ["tripId"])
     .index("by_categoryId", ["categoryId"]),

@@ -11,6 +11,7 @@
 import type * as admin from "../admin.js";
 import type * as auth from "../auth.js";
 import type * as authMail from "../authMail.js";
+import type * as badges from "../badges.js";
 import type * as beerpong from "../beerpong.js";
 import type * as bring from "../bring.js";
 import type * as crew from "../crew.js";
@@ -50,6 +51,7 @@ declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   auth: typeof auth;
   authMail: typeof authMail;
+  badges: typeof badges;
   beerpong: typeof beerpong;
   bring: typeof bring;
   crew: typeof crew;
