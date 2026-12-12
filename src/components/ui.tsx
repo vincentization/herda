@@ -1,7 +1,7 @@
 // Herda design-system components (React ports of _ds/herda-design-system + patterns used in "Herda App v4 DE").
 // Every component maps onto the hd-* classes in src/styles/components.css.
 import type { CSSProperties, ReactNode } from 'react'
-import { DOG_HEAD_PATHS, type DogLook } from '../lib/dogHeads'
+import { DOG_HEAD_PATHS, KID_HEAD_PATH, type DogLook } from '../lib/dogHeads'
 
 export type { DogLook }
 
@@ -178,23 +178,11 @@ export function StatTile({ value, label, center, style }: { value: ReactNode; la
 
 type AvatarPerson = Pick<Person, 'initials' | 'color'> & { companion?: Companion | null; dogLook?: DogLook | null }
 
-/** Kinder and Hunde: a small face instead of initials. Hunde: one of the traced dog heads (Labrador by default). */
+/** Kinder and Hunde: a silhouette head instead of initials. Hunde pick theirs in die Herde (Labrador by default). */
 export function CompanionIcon({ companion, dogLook, size = 16 }: { companion: Companion; dogLook?: DogLook | null; size?: number | string }) {
-  if (companion === 'hund') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 100 100" fill="currentColor" fillRule="evenodd" aria-hidden="true">
-        <path d={DOG_HEAD_PATHS[dogLook ?? 'labrador']} />
-      </svg>
-    )
-  }
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {/* child: round face with a fringe of hair, eyes and a smile */}
-      <circle cx="12" cy="13" r="7" />
-      <path d="M5.2 11.6C5.8 8 8.6 6 12 6s6.2 2 6.8 5.6c-2.5.2-4.9-.7-6.3-2.4-1.3 1.8-4.2 2.6-7.3 2.4Z" fill="currentColor" stroke="none" />
-      <circle cx="9.5" cy="13.6" r="1" fill="currentColor" stroke="none" />
-      <circle cx="14.5" cy="13.6" r="1" fill="currentColor" stroke="none" />
-      <path d="M10.2 16.2c1 .8 2.6.8 3.6 0" strokeWidth="1.5" />
+    <svg width={size} height={size} viewBox="0 0 100 100" fill="currentColor" fillRule="evenodd" aria-hidden="true">
+      <path d={companion === 'hund' ? DOG_HEAD_PATHS[dogLook ?? 'labrador'] : KID_HEAD_PATH} />
     </svg>
   )
 }
@@ -205,11 +193,11 @@ export function Avatar({ person, size = 'md', style }: { person: AvatarPerson; s
   const companion = person.companion
   return (
     <span
-      className={cx('hd-avatar', 'hd-avatar--' + person.color, size === 'sm' && 'hd-avatar--s', size === 'lg' && 'hd-avatar--l', companion === 'kind' && 'hd-avatar--companion', companion === 'hund' && 'hd-avatar--dog')}
+      className={cx('hd-avatar', 'hd-avatar--' + person.color, size === 'sm' && 'hd-avatar--s', size === 'lg' && 'hd-avatar--l', companion && 'hd-avatar--companion')}
       style={style}
       title={companion ? COMPANION_NAME[companion] : undefined}
     >
-      {companion ? <CompanionIcon companion={companion} dogLook={person.dogLook} size={companion === 'hund' ? '100%' : '59%'} /> : person.initials}
+      {companion ? <CompanionIcon companion={companion} dogLook={person.dogLook} size="66%" /> : person.initials}
     </span>
   )
 }
@@ -225,29 +213,20 @@ export function AvatarStack({ people, size = 'sm' }: { people: Array<AvatarPerso
 }
 
 const INK_TEXT: Record<string, boolean> = { sage: true, mustard: true }
-/** Line colour of a dog head: the person's colour, darkened so light ones (Senf, Salbei) still read on paper. */
-const DOG_INK = (color: Color) => `color-mix(in srgb, var(--${color}) 70%, var(--ink))`
 
 /** Car seats / beds as circles — filled with the person's colour, empty = paper. */
 export function SeatRow({ seats, size = 'md', onSeatClick }: { seats: Array<AvatarPerson | null>; size?: 'md' | 'lg'; onSeatClick?: (index: number) => void }) {
   return (
     <span className="hd-seats" style={{ gap: size === 'lg' ? 6 : 4 }}>
       {seats.map((s, i) => {
-        // Hunde: the dog head itself takes the seat, no circle. Kinder: tinted like their avatar, face on big seats.
-        if (s?.companion === 'hund') {
-          return (
-            <span key={i} className={cx('hd-seat', 'hd-seat--dog', size === 'lg' && 'hd-seat--l')} style={{ color: DOG_INK(s.color) }}>
-              <CompanionIcon companion="hund" dogLook={s.dogLook} size="100%" />
-            </span>
-          )
-        }
+        // Kinder & Hunde: tinted like their avatar, with the head on big seats.
         const style: CSSProperties = s?.companion
           ? { background: `color-mix(in srgb, var(--${s.color}) 20%, var(--paper-raised))`, borderColor: `var(--${s.color})`, color: 'var(--ink)' }
           : s
             ? { background: `var(--${s.color})`, color: INK_TEXT[s.color] ? 'var(--ink)' : 'var(--paper-raised)' }
             : { background: 'var(--paper-raised)', color: 'var(--ink)' }
         const className = cx('hd-seat', size === 'lg' && 'hd-seat--l')
-        const label = size === 'lg' && s ? (s.companion ? <CompanionIcon companion={s.companion} size={15} /> : s.initials) : ''
+        const label = size === 'lg' && s ? (s.companion ? <CompanionIcon companion={s.companion} dogLook={s.dogLook} size={17} /> : s.initials) : ''
         if (onSeatClick && !s) {
           return (
             <button key={i} type="button" className={className} style={{ ...style, cursor: 'pointer', padding: 0 }} onClick={() => onSeatClick(i)} aria-label="Platz nehmen" />

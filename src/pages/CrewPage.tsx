@@ -323,7 +323,7 @@ function DogLookPicker({ tripId, person, onError }: { tripId: Id<'trips'>; perso
     // Not <Field>: its <label> would pass taps between the buttons on to the first one.
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <span style={{ font: '600 12px var(--font-ui)', color: 'var(--ink-2)' }}>Avatar</span>
-      <div role="radiogroup" aria-label="Hundekopf" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+      <div role="radiogroup" aria-label="Hundekopf" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, justifyItems: 'center' }}>
         {DOG_LOOKS.map((d) => {
           const selected = d.value === look
           return (
@@ -332,23 +332,19 @@ function DogLookPicker({ tripId, person, onError }: { tripId: Id<'trips'>; perso
               type="button"
               role="radio"
               aria-checked={selected}
+              aria-label={d.label}
               onClick={() => void pick(d.value)}
               style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 5,
-                padding: '8px 2px 6px',
-                borderRadius: 12,
-                border: selected ? '1.5px solid var(--ink)' : '1.5px solid transparent',
-                background: selected ? 'var(--paper-raised)' : 'none',
+                padding: 3,
+                borderRadius: '50%',
+                border: 'none',
+                background: 'none',
+                boxShadow: selected ? '0 0 0 2px var(--ink)' : 'none',
                 cursor: 'pointer',
-                color: 'inherit',
-                minWidth: 0,
+                lineHeight: 0,
               }}
             >
               <Avatar person={{ initials: '', color: person.color, companion: 'hund', dogLook: d.value }} size="lg" style={{ width: 52, height: 52 }} />
-              <span style={{ font: '500 12px/1.2 var(--font-ui)', color: selected ? 'var(--ink)' : 'var(--ink-3)', textAlign: 'center', overflowWrap: 'anywhere' }}>{d.label}</span>
             </button>
           )
         })}

@@ -72,7 +72,6 @@ export const vDogLook = v.union(
   v.literal("shiba"),
   v.literal("schnauzer"),
   v.literal("spaniel"),
-  v.literal("bullterrier"),
 );
 
 export const vMemberStatus = v.union(v.literal("dabei"), v.literal("vielleicht"), v.literal("abgesagt"), v.literal("gast"));
