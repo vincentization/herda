@@ -1,7 +1,8 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { query } from "./_generated/server";
-import { requireMember } from "./lib/access";
+import { mutation, query } from "./_generated/server";
+import { getMembership, requireMember, requireOrga } from "./lib/access";
+import { removePlaceholder } from "./lib/placeholders";
 import { displayName, peopleByIds, vPerson } from "./lib/people";
 import { vCompanion } from "./schema";
 
@@ -29,11 +30,13 @@ export const list = query({
         // Platzhalter: on the list, but nobody has picked this name yet (full name for editing).
         placeholder: v.union(v.null(), v.object({ name: v.string() })),
         companion: v.union(vCompanion, v.null()), // Kind / Hund
+        email: v.union(v.string(), v.null()), // only for the Orga-Team, null for everyone else
       }),
     ),
   }),
   handler: async (ctx, { tripId }) => {
-    const { userId } = await requireMember(ctx, tripId);
+    const { userId, membership } = await requireMember(ctx, tripId);
+    const isOrga = membership.role === "orga";
     const ms = await ctx.db
       .query("memberships")
       .withIndex("by_tripId", (q) => q.eq("tripId", tripId))
@@ -77,10 +80,12 @@ export const list = query({
     );
     const placeholders = new Map<Id<"users">, string>();
     const companions = new Map<Id<"users">, "kind" | "hund">();
+    const emails = new Map<Id<"users">, string>();
     for (const m of visible) {
       const u = await ctx.db.get("users", m.userId);
       if (u?.pending) placeholders.set(m.userId, displayName(u));
       if (u?.companion) companions.set(m.userId, u.companion);
+      if (isOrga && u?.email) emails.set(m.userId, u.email);
     }
     const members = [];
     for (const m of visible) {
@@ -98,6 +103,7 @@ export const list = query({
         tag: m.role === "orga" ? ("Orga" as const) : drives ? ("Fährt" as const) : null,
         placeholder: placeholders.has(m.userId) ? { name: placeholders.get(m.userId)! } : null,
         companion: companions.get(m.userId) ?? null,
+        email: emails.get(m.userId) ?? null,
       });
     }
     members.sort(
@@ -115,5 +121,22 @@ export const list = query({
       hunde: [...companions.values()].filter((c) => c === "hund").length,
       members,
     };
+  },
+});
+
+/**
+ * Orga: take someone off the trip, registered or not, with their seat, bed, duties, bring list
+ * and Brötchen. A car they drive stays, with "Fahrer gesucht". Not yourself.
+ */
+export const removeMember = mutation({
+  args: { tripId: v.id("trips"), userId: v.id("users") },
+  returns: v.null(),
+  handler: async (ctx, { tripId, userId }) => {
+    const { userId: me, trip } = await requireOrga(ctx, tripId);
+    if (trip.archived) throw new ConvexError("Frühere Reise. Listen sind nur lesbar.");
+    if (userId === me) throw new ConvexError("Du kannst dich nicht selbst entfernen.");
+    if (!(await getMembership(ctx, tripId, userId))) throw new ConvexError("Diese Person ist nicht Teil der Reise.");
+    await removePlaceholder(ctx, tripId, userId, { dropDriver: true });
+    return null;
   },
 });

@@ -27,14 +27,16 @@ export async function getPlaceholder(ctx: QueryCtx | MutationCtx, userId: Id<"us
 }
 
 /**
- * Remove a stand-in from a trip with everything assigned to it, then delete it.
- * Refused while it drives a car, so nobody's seat disappears silently.
+ * Remove someone from a trip with everything assigned to them (seat, bed, duties, bring list,
+ * Brötchen); a stand-in is deleted as well. Refused while they drive a car, so nobody's seat
+ * disappears silently, unless `dropDriver`: then the car stays, with "Fahrer gesucht".
  */
-export async function removePlaceholder(ctx: MutationCtx, tripId: Id<"trips">, userId: Id<"users">) {
+export async function removePlaceholder(ctx: MutationCtx, tripId: Id<"trips">, userId: Id<"users">, opts: { dropDriver?: boolean } = {}) {
   const cars = await ctx.db.query("cars").withIndex("by_tripId", (q) => q.eq("tripId", tripId)).take(100);
   const user = await ctx.db.get("users", userId);
-  if (cars.some((c) => c.driverId === userId)) {
-    throw new ConvexError(`${user?.name ?? "Diese Person"} fährt ein Auto. Gib es zuerst jemand anderem oder lösch es.`);
+  for (const car of cars.filter((c) => c.driverId === userId)) {
+    if (!opts.dropDriver) throw new ConvexError(`${user?.name ?? "Diese Person"} fährt ein Auto. Gib es zuerst jemand anderem oder lösch es.`);
+    await ctx.db.patch("cars", car._id, { driverId: undefined });
   }
   for (const s of await byTripAndUser(ctx, "carSeats", tripId, userId)) await ctx.db.delete("carSeats", s._id);
   for (const b of await byTripAndUser(ctx, "roomBeds", tripId, userId)) await ctx.db.delete("roomBeds", b._id);
@@ -49,6 +51,9 @@ export async function removePlaceholder(ctx: MutationCtx, tripId: Id<"trips">, u
       await ctx.db.patch("beerpongPlayers", p._id, { userId: undefined });
     }
     await ctx.db.delete("users", userId);
+  } else if (user?.activeTripId === tripId) {
+    // A registered account keeps existing; it just no longer opens on this trip.
+    await ctx.db.patch("users", userId, { activeTripId: undefined });
   }
 }
 
