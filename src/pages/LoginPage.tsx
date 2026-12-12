@@ -5,7 +5,7 @@ import { useConvexAuth } from 'convex/react'
 import { useSendEmailMagicLink, type SendResult } from '@convex-dev/auth/methods/email-magic-link/react'
 import { useSignInWithEmailPassword, useStartPasswordRecovery } from '@convex-dev/auth/methods/email-password/react'
 import { api } from '../../convex/_generated/api'
-import { Button, ErrorText, Loading } from '../components/ui'
+import { Button, ErrorText, Loading, Segmented } from '../components/ui'
 import { passwordErrorText } from '../lib/authErrors'
 
 /** sessionStorage key for the page to open after sign-in (read by MagicLinkPage). */
@@ -235,7 +235,8 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
-  const [intent, setIntent] = useState<Intent>(params.get('neu') !== null ? 'signup' : 'signin')
+  // New people are the ones who get lost, so the page opens on "Neu bei herda".
+  const [intent, setIntent] = useState<Intent>('signup')
 
   useEffect(() => {
     if (next) sessionStorage.setItem(NEXT_KEY, next)
@@ -262,7 +263,15 @@ export default function LoginPage() {
         </div>
         <div className="hd-slip hd-slip--l">
           <span className="hd-tape" />
-          <div className="hd-eyebrow">{intent === 'signup' ? 'Konto erstellen' : 'Anmelden'}</div>
+          <Segmented
+            label="Konto erstellen oder anmelden"
+            options={[
+              { value: 'signup', label: 'Neu bei herda' },
+              { value: 'signin', label: 'Ich habe ein Konto' },
+            ]}
+            value={intent}
+            onChange={setIntent}
+          />
           {intent === 'signup' ? <SignUpForm email={email} setEmail={setEmail} /> : <SignInForm email={email} setEmail={setEmail} />}
         </div>
         <form onSubmit={join} className="hd-slip hd-slip--callout" style={{ boxShadow: 'none', padding: 14 }}>
@@ -273,16 +282,6 @@ export default function LoginPage() {
             <Button type="submit">Beitreten</Button>
           </div>
         </form>
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4, font: 'var(--type-body-s)', color: 'var(--ink-2)' }}>
-          {intent === 'signup' ? 'Schon ein Konto?' : 'Neu bei herda?'}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setIntent(intent === 'signup' ? 'signin' : 'signup')}
-          >
-            {intent === 'signup' ? 'Anmelden' : 'Konto erstellen'}
-          </Button>
-        </div>
       </div>
     </div>
   )
