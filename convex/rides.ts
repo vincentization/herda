@@ -3,6 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { requireMember, requireWritableMember } from "./lib/access";
 import { peopleByIds, vPerson, type Person } from "./lib/people";
+import { isCompanion } from "./lib/placeholders";
 import { vStorage } from "./schema";
 
 async function carsOf(ctx: MutationCtx, tripId: Id<"trips">) {
@@ -88,6 +89,8 @@ function cleanCar(args: {
   };
 }
 
+const NO_COMPANION_DRIVER = "Kinder und Hunde können nicht fahren.";
+
 /**
  * Makes `driverId` the driver of a car in this trip: they must be in the trip (not abgesagt)
  * and not drive another car. Frees any seat they had and ends "Ich reise individuell an".
@@ -98,6 +101,7 @@ async function prepareDriver(ctx: MutationCtx, tripId: Id<"trips">, driverId: Id
     .withIndex("by_tripId_and_userId", (q) => q.eq("tripId", tripId).eq("userId", driverId))
     .unique();
   if (m === null || m.status === "abgesagt") throw new ConvexError("Fahrer muss bei dieser Reise dabei sein");
+  if (await isCompanion(ctx, driverId)) throw new ConvexError(NO_COMPANION_DRIVER);
   const cars = await carsOf(ctx, tripId);
   if (cars.some((c) => c.driverId === driverId && c._id !== carId)) throw new ConvexError("Diese Person fährt schon ein anderes Fahrzeug");
   await removeMySeats(ctx, tripId, driverId);
@@ -229,6 +233,7 @@ export const list = query({
       if (m.status === "abgesagt") continue;
       const person = people.get(m.userId);
       const user = person ? await ctx.db.get("users", m.userId) : null;
+      if (user?.companion) continue; // Kinder and Hunde ride along, they don't drive
       if (person) candidates.push({ person, drivesCarId: drivesCar.get(m.userId) ?? null, homeTown: user?.homeTown?.trim() || null });
     }
     candidates.sort((a, b) => a.person.name.localeCompare(b.person.name, "de"));
@@ -329,6 +334,7 @@ export const place = mutation({
       if (car.driverId === userId) return null;
       if (car.driverId !== undefined) throw new ConvexError(`${car.name} hat schon einen Fahrer. Zieh ihn zuerst weg.`);
       if (m.status === "abgesagt") throw new ConvexError("Fahrer muss bei dieser Reise dabei sein");
+      if (await isCompanion(ctx, userId)) throw new ConvexError(NO_COMPANION_DRIVER);
       if (drives) await ctx.db.patch("cars", drives._id, { driverId: undefined });
       await removeMySeats(ctx, tripId, userId);
       await ctx.db.patch("cars", car._id, { driverId: userId });

@@ -54,6 +54,9 @@ export const get = query({
     // ---- Herde ----
     const memberships = await ctx.db.query("memberships").withIndex("by_tripId", (q) => q.eq("tripId", tripId)).take(200);
     const dabei = memberships.filter((m) => m.status === "dabei");
+    // Herde tile counts people; Kinder and Hunde still need a seat (Wer fährt below).
+    const companionIds = new Set<Id<"users">>();
+    for (const m of memberships) if ((await ctx.db.get("users", m.userId))?.companion) companionIds.add(m.userId);
     const people = await peopleByIds(ctx, memberships.map((m) => m.userId));
     const personList = (ids: Id<"users">[]): Person[] => ids.map((id) => people.get(id)).filter((p): p is Person => !!p);
 
@@ -165,8 +168,8 @@ export const get = query({
 
     return {
       members: {
-        dabei: dabei.length,
-        vielleicht: memberships.filter((m) => m.status === "vielleicht").length,
+        dabei: dabei.filter((m) => !companionIds.has(m.userId)).length,
+        vielleicht: memberships.filter((m) => m.status === "vielleicht" && !companionIds.has(m.userId)).length,
         preview: personList(dabei.map((m) => m.userId)).slice(0, 4),
       },
       needs: await needsOf(ctx, trip, userId, today),

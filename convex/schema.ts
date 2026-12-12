@@ -61,6 +61,8 @@ export const vDutyKind = v.union(
   v.literal("Aufräumen"),
 );
 
+export const vCompanion = v.union(v.literal("kind"), v.literal("hund"));
+
 export const vMemberStatus = v.union(v.literal("dabei"), v.literal("vielleicht"), v.literal("abgesagt"), v.literal("gast"));
 
 export default defineSchema({
@@ -84,6 +86,10 @@ export default defineSchema({
     // a full member (seat, bed, duties …) and is taken over by whoever picks it after joining
     // via the trip link ("Wer bist du?"), see lib/placeholders.
     pending: v.optional(v.boolean()),
+    // Kinder und Hunde: entries on a trip's list that never get an account (always `pending`).
+    // They take seats in cars and beds, but no Küchendienst, can't drive, and nobody can pick
+    // them in "Wer bist du?".
+    companion: v.optional(vCompanion),
   }).index("by_email", ["email"]),
 
   trips: defineTable({

@@ -6,10 +6,13 @@ import { ConvexError } from 'convex/values'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { TripModuleLayout } from '../components/layouts'
-import { Avatar, Button, ButtonRow, Chip, ErrorText, Field, Loading, Sheet, Slip, Stack, TextField } from '../components/ui'
+import { Avatar, Button, ButtonRow, Chip, ErrorText, Field, Loading, Segmented, Sheet, Slip, Stack, TextField } from '../components/ui'
 import { useIsOrga, useSession, type ActiveTrip } from '../lib/session'
 
-type OpenName = { id: Id<'users'>; name: string }
+type Companion = 'kind' | 'hund'
+type OpenName = { id: Id<'users'>; name: string; companion?: Companion | null }
+
+const COMPANION_LABEL: Record<Companion, string> = { kind: 'Kind', hund: 'Hund' }
 
 function errorText(e: unknown): string {
   return e instanceof ConvexError && typeof e.data === 'string' ? e.data : 'Das hat nicht geklappt. Versuch es nochmal.'
@@ -51,7 +54,15 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
   }
 
   const sub = crew
-    ? [`${crew.dabei} dabei`, `${crew.vielleicht} vielleicht`, crew.gaeste ? `${crew.gaeste} ${crew.gaeste === 1 ? 'Gast' : 'Gäste'}` : null].filter(Boolean).join(' · ')
+    ? [
+        `${crew.dabei} dabei`,
+        `${crew.vielleicht} vielleicht`,
+        crew.gaeste ? `${crew.gaeste} ${crew.gaeste === 1 ? 'Gast' : 'Gäste'}` : null,
+        crew.kinder ? `${crew.kinder} ${crew.kinder === 1 ? 'Kind' : 'Kinder'}` : null,
+        crew.hunde ? `${crew.hunde} ${crew.hunde === 1 ? 'Hund' : 'Hunde'}` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
     : undefined
 
   return (
@@ -77,17 +88,17 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
           <div className="hd-slip" style={{ padding: '6px 14px' }}>
             {crew.members.map((m) => {
               // Only two things per person: registered or not, and who is Orga.
+              // Kinder and Hunde show what they are instead.
               const registered = !m.placeholder
-              const openName = m.placeholder ? { id: m.person.id, name: m.placeholder.name } : null
+              const status = m.companion ? COMPANION_LABEL[m.companion] : registered ? 'Registriert' : 'Noch nicht registriert'
+              const openName = m.placeholder ? { id: m.person.id, name: m.placeholder.name, companion: m.companion } : null
               const guestOf = m.status === 'gast' && isOrga && !m.isSelf ? { id: m.person.id, name: m.person.name } : null
               const content = (
                 <>
                   <Avatar person={m.person} size="lg" />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ font: '500 14px var(--font-ui)' }}>{m.isSelf ? `${m.person.name} (du)` : m.person.name}</div>
-                    <div style={{ font: 'var(--type-caption)', color: registered ? 'var(--ink-3)' : 'var(--terracotta-deep)' }}>
-                      {registered ? 'Registriert' : 'Noch nicht registriert'}
-                    </div>
+                    <div style={{ font: 'var(--type-caption)', color: registered || m.companion ? 'var(--ink-3)' : 'var(--terracotta-deep)' }}>{status}</div>
                   </div>
                   {m.tag === 'Orga' && <Chip tone="quiet">Orga</Chip>}
                 </>
@@ -132,6 +143,7 @@ const rowStyle = { display: 'flex', alignItems: 'center', gap: 12, padding: '10p
 
 function AddSheet({ tripId, onClose, onDone }: { tripId: Id<'trips'>; onClose: () => void; onDone: (notice: string) => void }) {
   const add = useMutation(api.standIns.add)
+  const [kind, setKind] = useState<'mensch' | Companion>('mensch')
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -143,7 +155,7 @@ function AddSheet({ tripId, onClose, onDone }: { tripId: Id<'trips'>; onClose: (
     setBusy(true)
     setError(null)
     try {
-      const n = await add({ tripId, names })
+      const n = await add({ tripId, names, companion: kind === 'mensch' ? undefined : kind })
       onDone(n === 1 ? `${names[0]} steht jetzt in der Herde.` : `${n} Namen stehen jetzt in der Herde.`)
     } catch (err) {
       setError(errorText(err))
@@ -155,19 +167,31 @@ function AddSheet({ tripId, onClose, onDone }: { tripId: Id<'trips'>; onClose: (
     <Sheet title="Mitreisende hinzufügen" onClose={onClose}>
       <form onSubmit={submit}>
         <Slip style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <Segmented
+            label="Wen hinzufügen"
+            options={[
+              { value: 'mensch', label: 'Mitreisende' },
+              { value: 'kind', label: 'Kinder' },
+              { value: 'hund', label: 'Hunde' },
+            ]}
+            value={kind}
+            onChange={setKind}
+          />
           <Field label="Namen">
             <textarea
               className="hd-input"
               rows={5}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder={'Anna\nBen\nCarla'}
+              placeholder={kind === 'hund' ? 'Bello\nLuna' : kind === 'kind' ? 'Mia\nLeo' : 'Anna\nBen\nCarla'}
               autoComplete="off"
               style={{ width: '100%', resize: 'vertical', font: 'var(--type-body-s)' }}
             />
           </Field>
           <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>
-            Ein Name pro Zeile. Du kannst sie sofort für Autos, Zimmer und Dienste einplanen. Sobald sich jemand über den Link anmeldet, wählt er seinen Namen aus und übernimmt alles.
+            {kind === 'mensch'
+              ? 'Ein Name pro Zeile. Du kannst sie sofort für Autos, Zimmer und Dienste einplanen. Sobald sich jemand über den Link anmeldet, wählt er seinen Namen aus und übernimmt alles.'
+              : `Ein Name pro Zeile. ${kind === 'hund' ? 'Hunde' : 'Kinder'} bekommen einen Platz im Auto, machen keinen Küchendienst und tauchen bei „Wer bist du?“ nicht auf.`}
           </div>
           <ErrorText>{error}</ErrorText>
           <ButtonRow>
@@ -247,7 +271,9 @@ function EditSheet({ tripId, person, modules, onClose }: { tripId: Id<'trips'>; 
         <Slip style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <TextField label="Name" value={name} onChange={setName} autoComplete="off" />
           <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>
-            Noch nicht angemeldet. Wer sich über den Link anmeldet und diesen Namen wählt, übernimmt Zimmer, Platz und Dienste.
+            {person.companion
+              ? `${COMPANION_LABEL[person.companion]} · fährt mit, macht keinen Küchendienst.`
+              : 'Noch nicht angemeldet. Wer sich über den Link anmeldet und diesen Namen wählt, übernimmt Zimmer, Platz und Dienste.'}
           </div>
           <ButtonRow>
             <Button type="submit" variant="primary" disabled={busy || !name.trim() || name.trim() === person.name}>
