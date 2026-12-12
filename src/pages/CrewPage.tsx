@@ -7,6 +7,7 @@ import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { TripModuleLayout } from '../components/layouts'
 import { Avatar, Button, ButtonRow, Chip, ErrorText, Field, Loading, Segmented, Sheet, Slip, Stack, TextField, type Color, type DogLook } from '../components/ui'
+import { DOG_LOOKS } from '../lib/dogHeads'
 import { useIsOrga, useSession, type ActiveTrip } from '../lib/session'
 
 type Companion = 'kind' | 'hund'
@@ -14,13 +15,6 @@ type OpenName = { id: Id<'users'>; name: string; color: Color; companion?: Compa
 
 const COMPANION_LABEL: Record<Companion, string> = { kind: 'Kind', hund: 'Hund' }
 
-const DOG_LOOKS: Array<{ value: DogLook; label: string }> = [
-  { value: 'schlapp', label: 'Schlappohren' },
-  { value: 'spitz', label: 'Spitzohren' },
-  { value: 'knick', label: 'Knickohren' },
-  { value: 'wuschel', label: 'Wuschel' },
-  { value: 'mops', label: 'Mops' },
-]
 
 function errorText(e: unknown): string {
   return e instanceof ConvexError && typeof e.data === 'string' ? e.data : 'Das hat nicht geklappt. Versuch es nochmal.'
@@ -311,7 +305,7 @@ function EditSheet({ tripId, person, modules, onClose }: { tripId: Id<'trips'>; 
 /** Hunde: pick one of the dog heads as avatar. Saves right away. */
 function DogLookPicker({ tripId, person, onError }: { tripId: Id<'trips'>; person: OpenName; onError: (e: string | null) => void }) {
   const setDogLook = useMutation(api.standIns.setDogLook)
-  const [look, setLook] = useState<DogLook>(person.dogLook ?? 'schlapp')
+  const [look, setLook] = useState<DogLook>(person.dogLook ?? 'labrador')
 
   async function pick(value: DogLook) {
     const before = look
@@ -329,7 +323,7 @@ function DogLookPicker({ tripId, person, onError }: { tripId: Id<'trips'>; perso
     // Not <Field>: its <label> would pass taps between the buttons on to the first one.
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <span style={{ font: '600 12px var(--font-ui)', color: 'var(--ink-2)' }}>Avatar</span>
-      <div role="radiogroup" aria-label="Hundekopf" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+      <div role="radiogroup" aria-label="Hundekopf" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
         {DOG_LOOKS.map((d) => {
           const selected = d.value === look
           return (
@@ -353,8 +347,8 @@ function DogLookPicker({ tripId, person, onError }: { tripId: Id<'trips'>; perso
                 minWidth: 0,
               }}
             >
-              <Avatar person={{ initials: '', color: person.color, companion: 'hund', dogLook: d.value }} size="lg" style={{ width: 44, height: 44 }} />
-              <span style={{ font: '500 10.5px/1.2 var(--font-ui)', color: selected ? 'var(--ink)' : 'var(--ink-3)', textAlign: 'center', overflowWrap: 'anywhere' }}>{d.label}</span>
+              <Avatar person={{ initials: '', color: person.color, companion: 'hund', dogLook: d.value }} size="lg" style={{ width: 52, height: 52 }} />
+              <span style={{ font: '500 12px/1.2 var(--font-ui)', color: selected ? 'var(--ink)' : 'var(--ink-3)', textAlign: 'center', overflowWrap: 'anywhere' }}>{d.label}</span>
             </button>
           )
         })}

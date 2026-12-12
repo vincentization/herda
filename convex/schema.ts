@@ -62,8 +62,18 @@ export const vDutyKind = v.union(
 );
 
 export const vCompanion = v.union(v.literal("kind"), v.literal("hund"));
-// How a Hund's avatar looks: Schlappohren, Spitzohren, Knickohren, Wuschel (Pudel), Mops.
-export const vDogLook = v.union(v.literal("schlapp"), v.literal("spitz"), v.literal("knick"), v.literal("wuschel"), v.literal("mops"));
+// How a Hund's avatar looks (see src/lib/dogHeads.ts).
+export const vDogLook = v.union(
+  v.literal("labrador"),
+  v.literal("husky"),
+  v.literal("pudel"),
+  v.literal("bulldogge"),
+  v.literal("jagdhund"),
+  v.literal("shiba"),
+  v.literal("schnauzer"),
+  v.literal("spaniel"),
+  v.literal("bullterrier"),
+);
 
 export const vMemberStatus = v.union(v.literal("dabei"), v.literal("vielleicht"), v.literal("abgesagt"), v.literal("gast"));
 
@@ -92,7 +102,7 @@ export default defineSchema({
     // They take seats in cars and beds, but no Küchendienst, can't drive, and nobody can pick
     // them in "Wer bist du?".
     companion: v.optional(vCompanion),
-    dogLook: v.optional(vDogLook), // Hunde only: picked in die Herde, default Schlappohren
+    dogLook: v.optional(vDogLook), // Hunde only: picked in die Herde, default Labrador
   }).index("by_email", ["email"]),
 
   trips: defineTable({
