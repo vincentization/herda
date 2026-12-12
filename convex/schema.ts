@@ -361,4 +361,14 @@ export default defineSchema({
     cupsLeft: v.number(), // cups the winners still had standing (1–6); losers always 0
     createdBy: v.id("users"),
   }).index("by_tournamentId", ["tournamentId"]),
+
+  // Short code printed in a sign-in mail, next to the link (convex/loginCodes.ts). Typed into the app,
+  // it stands in for the link's long code, e.g. when the mail opens in another browser than the PWA.
+  loginCodes: defineTable({
+    email: v.string(), // lower case
+    code: v.string(), // 6 digits
+    emailCode: v.string(), // the `code` of the emailed link
+    expiresAt: v.number(),
+    failedAttempts: v.number(),
+  }).index("by_email", ["email"]),
 });

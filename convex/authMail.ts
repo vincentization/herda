@@ -7,6 +7,7 @@ import { v } from "convex/values";
 import { components } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
 import { renderMail, type MailContent } from "./lib/mail";
+import { issueLoginCode } from "./loginCodes";
 
 type Kind = "signIn" | "validate" | "recovery";
 
@@ -26,7 +27,7 @@ function germanDuration(text: string): string | null {
   return `${n} ${unit}`;
 }
 
-export function content(kind: Kind, link: string, validFor: string | null): { subject: string; mail: MailContent } {
+export function content(kind: Kind, link: string, validFor: string | null, code?: string): { subject: string; mail: MailContent } {
   const sameBrowser = `Der Link gilt ${validFor ?? "nur kurz"} und funktioniert nur in dem Browser, in dem du ihn angefordert hast.`;
   const notYou = "Du hast das nicht angefordert? Dann kannst du diese Mail einfach ignorieren.";
   switch (kind) {
@@ -40,7 +41,14 @@ export function content(kind: Kind, link: string, validFor: string | null): { su
           title: "Dein Anmeldelink",
           intro: ["Tipp auf den Button, um dich bei herda anzumelden. Ein Passwort brauchst du dafür nicht."],
           cta: { label: "Jetzt anmelden", url: link },
-          details: [sameBrowser, notYou],
+          code: code
+            ? {
+                label: "Oder gib diesen Code ein",
+                value: code,
+                hint: "Öffnet sich der Link in einem anderen Browser als herda? Dann tipp den Code in herda ein, dort, wo du den Link angefordert hast.",
+              }
+            : undefined,
+          details: [code ? `Link und Code gelten ${validFor ?? "nur kurz"}. Der Link funktioniert nur in dem Browser, in dem du ihn angefordert hast.` : sameBrowser, notYou],
           footer: "Du bekommst diese Mail, weil mit deiner Adresse ein Anmeldelink für herda angefordert wurde.",
         },
       };
@@ -101,7 +109,9 @@ export const send = internalMutation({
     const kind = args.subject ? KINDS[args.subject] : undefined;
     const link = args.text ? /https?:\/\/\S+/.exec(args.text)?.[0] : undefined;
     if (!kind || !link || args.html) return await ctx.runMutation(components.resend.lib.sendEmail, args);
-    const { subject, mail } = content(kind, link, germanDuration(args.text ?? ""));
+    // Sign-in mails also get a short code that the app trades for the link (convex/loginCodes.ts).
+    const code = kind === "signIn" && args.to.length === 1 ? await issueLoginCode(ctx, args.to[0], link) : undefined;
+    const { subject, mail } = content(kind, link, germanDuration(args.text ?? ""), code ?? undefined);
     const { html, text } = renderMail(mail);
     return await ctx.runMutation(components.resend.lib.sendEmail, { ...args, subject, html, text });
   },

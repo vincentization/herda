@@ -60,6 +60,8 @@ export type MailContent = {
   /** Paragraphs above the button. */
   intro: string[];
   cta: { label: string; url: string };
+  /** Code to type in instead of opening the link, shown big under the button. */
+  code?: { label: string; value: string; hint: string };
   /** Short paragraphs below the button (how it works etc.). */
   details?: string[];
   /** Why the recipient gets this email. */
@@ -125,6 +127,15 @@ export function renderMail(m: MailContent): { html: string; text: string } {
               <a href="${e(m.cta.url)}" style="display:inline-block;padding:13px 28px;font:600 16px/1 ${SANS};color:${C.card};text-decoration:none;border-radius:999px;">${e(m.cta.label)} &rarr;</a>
             </td>
           </tr></table>
+          ${
+            m.code
+              ? `<div style="margin:0 0 24px;padding:16px 20px;border:1.5px solid ${C.ink};border-radius:14px;background:${C.paper};">
+            <div style="font:600 11px/1 ${SANS};letter-spacing:.12em;text-transform:uppercase;color:${C.ink3};">${e(m.code.label)}</div>
+            <div style="margin-top:10px;font:600 34px/1 ${SANS};letter-spacing:.3em;color:${C.ink};">${e(m.code.value)}</div>
+            <div style="margin-top:10px;font:400 14px/1.5 ${SANS};color:${C.ink2};">${e(m.code.hint)}</div>
+          </div>`
+              : ""
+          }
           ${(m.details ?? []).map((t) => p(t, "font-size:14px;")).join("")}
           <div style="margin-top:22px;padding-top:16px;border-top:1.5px dashed ${C.sunk};font:400 13px/1.5 ${SANS};color:${C.ink3};">
             Der Button funktioniert nicht? Kopiere diesen Link in deinen Browser:<br>
@@ -154,6 +165,7 @@ export function renderMail(m: MailContent): { html: string; text: string } {
     ...m.intro.flatMap((t) => [t, ""]),
     `${m.cta.label}: ${m.cta.url}`,
     "",
+    ...(m.code ? [`${m.code.label}: ${m.code.value}`, m.code.hint, ""] : []),
     ...(m.details ?? []).flatMap((t) => [t, ""]),
     "--",
     m.footer,
