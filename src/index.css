@@ -339,8 +339,14 @@ body.is-dragging-person, body.is-dragging-person * { cursor: grabbing !important
 .person-chip.car-seat--driver { background: var(--paper); }
 
 /* Übersicht before the trip: modules that only matter during the trip, faded under "Später". */
-.home-later { opacity: .5; filter: saturate(.55); transition: opacity .2s ease, filter .2s ease; }
-.home-later:hover, .home-later:focus-within { opacity: .8; filter: saturate(.85); }
+/* Übersicht before the trip: modules under "Später" stay faded. Each tile fades on its own (Safari sometimes
+   paints tiles on their own layer without a parent's opacity while scrolling), and only a real pointer lifts it:
+   on touch, :hover sticks after a tap. */
+.home-later > div > .hd-slip { opacity: .38; filter: saturate(.3); transition: opacity .2s ease, filter .2s ease; }
+.home-later > div > .hd-slip:focus-visible { opacity: .85; filter: saturate(.85); }
+@media (hover: hover) and (pointer: fine) {
+  .home-later > div > .hd-slip:hover { opacity: .85; filter: saturate(.85); }
+}
 
 /* Küchendienst: dot on the day chips where you have a shift. */
 .day-chip-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--terracotta); vertical-align: middle; flex: none; }
