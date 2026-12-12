@@ -1,12 +1,12 @@
-// PROFIL · FRÜHERE REISEN (design: Herda App v4 DE).
+// PROFIL · VERGANGENE REISEN (spoke of the Profil hub).
 import { useNavigate } from 'react-router'
 import { useMutation, useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
-import { Chip, Eyebrow, Loading, Placeholder } from '../components/ui'
+import { SubpageLayout } from '../components/layouts'
+import { Chip, Loading, Placeholder } from '../components/ui'
 import { monthYear, phaseOf } from '../lib/dates'
 import { useSession } from '../lib/session'
-import { ProfileHeader } from './ProfilePage'
 
 export default function PastTripsPage() {
   const { trip } = useSession()
@@ -22,15 +22,17 @@ export default function PastTripsPage() {
   }
 
   return (
-    <>
-      <ProfileHeader />
+    <SubpageLayout
+      back="/profil"
+      backLabel="Profil"
+      eyebrow="Profil"
+      title="Vergangene Reisen"
+      sub={trips ? (past.length ? `${past.length} ${past.length === 1 ? 'Reise' : 'Reisen'} mit der Herde` : 'Noch keine Reise vorbei.') : undefined}
+    >
       {trips === undefined ? (
         <Loading />
       ) : (
-        <div style={{ padding: '16px 16px 0' }}>
-          <Eyebrow style={{ margin: '0 4px 10px' }}>
-            {past.length} {past.length === 1 ? 'Reise' : 'Reisen'} mit der Herde
-          </Eyebrow>
+        <div style={{ padding: '16px 16px 24px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {past.map((t) => (
               <button
@@ -54,6 +56,6 @@ export default function PastTripsPage() {
           </div>
         </div>
       )}
-    </>
+    </SubpageLayout>
   )
 }

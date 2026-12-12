@@ -100,7 +100,7 @@ export const add = mutation({
   args: { tripId: v.id("trips"), group: v.string(), name: v.string() },
   returns: v.id("groceryItems"),
   handler: async (ctx, args) => {
-    await requireWritableMember(ctx, args.tripId);
+    const { userId } = await requireWritableMember(ctx, args.tripId);
     const group = clean(args.group, "Kategorie");
     await ensureGroup(ctx, args.tripId, group);
     return await ctx.db.insert("groceryItems", {
@@ -108,6 +108,7 @@ export const add = mutation({
       group,
       name: clean(args.name, "Artikel"),
       done: false,
+      createdBy: userId,
     });
   },
 });

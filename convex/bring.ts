@@ -120,8 +120,8 @@ export const addItem = mutation({
   handler: async (ctx, { categoryId, name }) => {
     const cat = await ctx.db.get("bringCategories", categoryId);
     if (cat === null) throw new ConvexError("Kategorie nicht gefunden");
-    await requireWritableMember(ctx, cat.tripId);
-    return await ctx.db.insert("bringItems", { tripId: cat.tripId, categoryId, name: clean(name) });
+    const { userId } = await requireWritableMember(ctx, cat.tripId);
+    return await ctx.db.insert("bringItems", { tripId: cat.tripId, categoryId, name: clean(name), createdBy: userId });
   },
 });
 

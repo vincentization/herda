@@ -101,6 +101,7 @@ function ProfileForm({ profile, onboarding }: { profile: Profile; onboarding: bo
   const [car, setCar] = useState(profile.car ?? '')
   const [skills, setSkills] = useState(profile.skills ?? '')
   const [emergencyContact, setEmergencyContact] = useState(profile.emergencyContact ?? '')
+  const [phone, setPhone] = useState(profile.phone ?? '')
   const [snores, setSnores] = useState(profile.snores)
   const [color, setColor] = useState<Color>(profile.color)
   const [error, setError] = useState('')
@@ -125,6 +126,7 @@ function ProfileForm({ profile, onboarding }: { profile: Profile; onboarding: bo
         car,
         skills,
         emergencyContact,
+        phone,
         snores,
         color,
       })
@@ -141,6 +143,7 @@ function ProfileForm({ profile, onboarding }: { profile: Profile; onboarding: bo
         <Slip>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <TextField label="Name" value={name} onChange={setName} placeholder="Nina Weber" autoComplete="name" />
+            <TextField label="Telefon" type="tel" value={phone} onChange={setPhone} placeholder="+41 79 412 88 03" autoComplete="tel" />
             <TextField label="Wohnort (Anreise von)" value={homeTown} onChange={setHomeTown} placeholder="Zürich" />
             <DietSlider value={diet} onChange={setDiet} />
             <TextField label="Unverträglichkeiten (mit Komma getrennt)" value={allergies} onChange={setAllergies} placeholder="Keine Haselnüsse" />
