@@ -1,0 +1,42 @@
+/* Paper texture (design canvas "Herda – Texture & Grain", board "Recycling + Grain").
+   Only the page carries real texture: recycled-paper fibres over a fine grain.
+   Foreground surfaces stay light and almost smooth so contrast stays high;
+   colour fills get a faint print grain. The tiles are transparent PNGs, so every colour stays a token. */
+:root {
+  --tex-page: url("../assets/texture/page-fibers.png"), url("../assets/texture/page-grain.png");
+  --tex-surface: url("../assets/texture/surface-grain.png");
+  --tex-fill: url("../assets/texture/fill-grain.png");
+  /* Foreground slips sit a touch brighter than --paper-raised to lift them off the textured page. */
+  --surface-card-lit: #fffefa;
+}
+
+/* The page layers (body, .spoke-screen, .sheet, nav fades) use --tex-page in index.css. */
+
+/* Foreground surfaces: brighter, barely-there grain */
+.hd-slip, .hd-stamp, .hd-stepper,
+.hd-btn:not(.hd-btn--primary):not(.hd-btn--ghost), .hd-chip:not(.hd-chip--accent):not(.hd-chip--tint):not(.hd-chip--quiet) {
+  background-color: var(--surface-card-lit); background-image: var(--tex-surface);
+}
+.hd-input { background-color: var(--surface-card-lit); }
+
+/* Colour fills: faint print grain, edges and text stay sharp */
+.hd-btn--primary, .hd-chip--accent, .hd-stamp__face, .hd-avatar, .hd-progress > span, .hd-tape { background-image: var(--tex-fill); }
+
+/* Callouts stay clean on their tint */
+.hd-slip--callout { background-color: var(--surface-callout); background-image: none; }
+
+.hd-placeholder { background: var(--tex-fill), repeating-linear-gradient(45deg, var(--stripe-a) 0 6px, var(--stripe-b) 6px 12px); }
+
+/* Washi tape: no outline, slightly see-through, torn ends */
+.hd-tape {
+  border: 0; height: 14px; top: -8px; width: 52px; opacity: .85; mix-blend-mode: multiply;
+  clip-path: polygon(0 8%, 6% 0, 12% 12%, 18% 2%, 82% 2%, 88% 10%, 94% 0, 100% 10%, 97% 50%, 100% 90%, 94% 100%, 88% 88%, 12% 96%, 6% 100%, 0 90%, 3% 50%);
+}
+
+/* Postage stamp: perforated edge instead of outline and shadow, like a real stamp */
+.hd-stamp {
+  border: 0; box-shadow: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, radial-gradient(circle, transparent 2.3px, #000 2.6px) -4px -4px / 8px 8px round;
+  mask: linear-gradient(#000 0 0) content-box, radial-gradient(circle, transparent 2.3px, #000 2.6px) -4px -4px / 8px 8px round;
+}
+.hd-stamp__face { box-shadow: inset 0 0 0 1.5px rgba(31, 27, 22, .18); }
