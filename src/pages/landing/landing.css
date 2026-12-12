@@ -1,0 +1,72 @@
+/* Landing page (signed out, "/"). Full-width page in the herda look; the app itself stays in .app. */
+.landing { min-height: 100dvh; background: var(--paper); color: var(--ink); }
+.landing-wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+.landing section[id] { scroll-margin-top: 96px; }
+
+.landing-header {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--paper);
+  border-bottom: 1.5px solid var(--paper-sunk);
+  padding-top: env(safe-area-inset-top);
+}
+.landing-header__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 72px; }
+.landing-header__nav { display: flex; align-items: center; gap: 6px; }
+.landing-header__links { display: flex; gap: 6px; }
+@media (max-width: 560px) { .landing-header__links { display: none; } }
+
+.landing-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 56px; padding-top: 40px; padding-bottom: 72px; }
+.landing-hero__text { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+.landing-h1 { margin: 0; font: 400 clamp(40px, 6vw, 64px)/1.02 var(--font-display); text-wrap: balance; }
+.landing-lead { margin: 0; max-width: 520px; font: 400 19px/1.55 var(--font-ui); color: var(--ink-2); text-wrap: pretty; }
+.landing-h2 { margin: 8px 0 14px; font: 400 clamp(32px, 4.5vw, 44px)/1.05 var(--font-display); text-wrap: balance; }
+.landing-intro { margin: 0 0 36px; max-width: 600px; font: var(--type-body); color: var(--ink-2); }
+.landing-section { padding-top: 56px; padding-bottom: 72px; }
+
+/* Phone demo */
+.demo-wrap { flex: 0 1 390px; width: 100%; max-width: 390px; min-width: 0; margin: 0 auto; }
+.demo-phone {
+  position: relative; height: min(800px, max(600px, 82svh));
+  background: var(--paper); border: var(--border); border-radius: 44px;
+  box-shadow: var(--shadow-m), var(--shadow-device); overflow: hidden;
+}
+.demo-scroll {
+  height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  padding: 20px 18px 120px; display: flex; flex-direction: column; gap: 14px;
+}
+.demo-scroll::-webkit-scrollbar { display: none; }
+.demo-topbar { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.demo-bell { all: unset; position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; color: var(--ink); }
+.demo-bell:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; }
+.demo-bell__badge {
+  position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; border-radius: 9px;
+  background: var(--terracotta-deep); color: var(--paper-raised); border: 1.5px solid var(--paper);
+  font: 600 10px/16px var(--font-ui); text-align: center;
+}
+.demo-stack, .demo-list { display: flex; flex-direction: column; gap: 14px; }
+.demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.demo-caption { margin: 12px 0 0; text-align: center; font: var(--type-caption); color: var(--ink-3); }
+
+/* Feature cards */
+.landing-features { display: flex; flex-wrap: wrap; gap: 24px; }
+.feature { flex: 1 1 320px; min-width: 0; display: flex; }
+.feature--wide { flex: 2 1 640px; }
+.feature__art { height: 150px; padding: 8px; border: var(--border); border-radius: var(--radius-m); overflow: hidden; margin-bottom: 20px; }
+.feature__art--meadow { position: relative; height: 170px; padding: 0; }
+.feature__grass { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: var(--sage); border-top: var(--border); }
+.feature__title { margin: 6px 0 10px; font: var(--type-display-m); color: var(--ink); }
+.feature__text { margin: 0 0 14px; font: var(--type-body-s); color: var(--ink-2); text-wrap: pretty; }
+.feature__chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+
+.landing-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 22px; }
+.landing-step { display: flex; gap: 16px; align-items: flex-start; }
+.landing-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
+
+.landing-footer {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  padding-top: 24px; padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  border-top: 1.5px solid var(--paper-sunk); font: var(--type-meta); color: var(--ink-3);
+}
+/* Tappable tiles keep their content at the top (a button centres it by default). */
+.demo-grid .slip-button { display: flex; flex-direction: column; justify-content: flex-start; }
+/* On a phone the demo tiles are narrow: small tile titles, as in the design system. */
+@media (max-width: 440px) { .demo-grid .hd-slip__title { font: var(--type-display-xs); } }

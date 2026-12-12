@@ -1,6 +1,6 @@
 // LOGIN (design: "Herda App v4 DE" → LOGIN). Email + password, or a sign-in link by email (same account).
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useConvexAuth } from 'convex/react'
 import { useSendEmailMagicLink, type SendResult } from '@convex-dev/auth/methods/email-magic-link/react'
 import { useSignInWithEmailPassword, useStartPasswordRecovery } from '@convex-dev/auth/methods/email-password/react'
@@ -255,7 +255,9 @@ export default function LoginPage() {
     <div className="app">
       <div style={{ padding: '36px 20px 0', display: 'flex', flexDirection: 'column', gap: 22 }}>
         <div style={{ padding: '0 4px' }}>
-          <span className="hd-wordmark" style={{ fontSize: 52, lineHeight: 1 }}>herda</span>
+          <Link to="/" aria-label="Zur Startseite" style={{ textDecoration: 'none' }}>
+            <span className="hd-wordmark" style={{ fontSize: 52, lineHeight: 1 }}>herda</span>
+          </Link>
           <div style={{ font: 'var(--type-body)', color: 'var(--ink-2)', marginTop: 12, maxWidth: 260, textWrap: 'pretty' }}>
             Gruppenreisen ohne Chaos oder so
           </div>
