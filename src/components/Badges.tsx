@@ -1,4 +1,4 @@
-// Abzeichen: round medal per badge, three level dots underneath. Locked = dashed, paper-sunk.
+// Abzeichen: round medal per badge. Earned = in its colour; not yet = a plain paper circle with the icon, no name.
 import type { ReactNode } from 'react'
 import type { FunctionReturnType } from 'convex/server'
 import type { api } from '../../convex/_generated/api'
@@ -80,50 +80,29 @@ const ON_COLOR: Record<Color, string> = {
 }
 
 export function BadgeMedal({ badge, size = 46 }: { badge: Badge; size?: number }) {
-  const on = badge.level > 0
+  const on = badge.name !== null
   const color = COLOR[badge.key]
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, flex: 'none' }}>
-      <div
-        style={{
-          width: size,
-          height: size,
-          boxSizing: 'border-box',
-          borderRadius: '50%',
-          display: 'grid',
-          placeItems: 'center',
-          border: on ? '1.5px solid var(--ink)' : '1.5px dashed var(--ink-3)',
-          background: on ? `var(--${color})` : 'var(--paper-sunk)',
-          color: on ? ON_COLOR[color] : 'var(--ink-3)',
-        }}
-      >
-        <svg width={size * 0.48} height={size * 0.48} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          {ICON[badge.key]}
-        </svg>
-      </div>
-      <LevelDots level={badge.level} />
-    </div>
-  )
-}
-
-/** ●●○ — reached levels filled. */
-export function LevelDots({ level }: { level: number }) {
-  return (
-    <div style={{ display: 'flex', gap: 3 }} aria-label={`Stufe ${level} von 3`} role="img">
-      {[1, 2, 3].map((i) => (
-        <span
-          key={i}
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: '50%',
-            boxSizing: 'border-box',
-            border: '1.5px solid var(--ink)',
-            background: i <= level ? 'var(--ink)' : 'transparent',
-            opacity: i <= level ? 1 : 0.35,
-          }}
-        />
-      ))}
+    <div
+      role="img"
+      aria-label={on ? `Abzeichen ${badge.name}` : 'Noch nicht entdeckt'}
+      style={{
+        width: size,
+        height: size,
+        flex: 'none',
+        boxSizing: 'border-box',
+        borderRadius: '50%',
+        display: 'grid',
+        placeItems: 'center',
+        border: on ? '1.5px solid var(--ink)' : '1.5px solid var(--ink-3)',
+        background: on ? `var(--${color})` : 'var(--paper-sunk)',
+        color: on ? ON_COLOR[color] : 'var(--ink-3)',
+        boxShadow: on ? 'var(--shadow-xs)' : undefined,
+      }}
+    >
+      <svg width={size * 0.48} height={size * 0.48} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {ICON[badge.key]}
+      </svg>
     </div>
   )
 }

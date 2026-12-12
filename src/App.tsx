@@ -27,7 +27,6 @@ import NewsPage from './pages/NewsPage'
 import ProfilePage from './pages/ProfilePage'
 import ProfileEditPage from './pages/ProfileEditPage'
 import PastTripsPage from './pages/PastTripsPage'
-import BadgesPage from './pages/BadgesPage'
 
 export default function App() {
   return (
@@ -58,7 +57,7 @@ export default function App() {
         <Route path="profil" element={<ProfilePage />} />
         <Route path="profil/bearbeiten" element={<ProfileEditPage />} />
         <Route path="profil/reisen" element={<PastTripsPage />} />
-        <Route path="profil/abzeichen" element={<BadgesPage />} />
+        <Route path="profil/abzeichen" element={<Navigate to="/profil" replace />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
