@@ -34,6 +34,7 @@ export const vStay = v.object({
   name: v.optional(v.string()), // "Chalet Bergsonne"
   summary: v.optional(v.string()), // "6 Zimmer · 16 Schlafplätze · Whirlpool"
   address: v.optional(v.string()),
+  link: v.optional(v.string()), // listing page (Airbnb, Booking, the house's own site …)
   checkIn: v.optional(v.string()), // "Sa 16:00"
   checkOut: v.optional(v.string()), // "Sa 10:00"
   wifiName: v.optional(v.string()),

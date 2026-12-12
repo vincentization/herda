@@ -7,7 +7,8 @@ import type { FunctionReturnType } from 'convex/server'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { TripModuleLayout } from '../components/layouts'
-import { Button, ButtonLink, ButtonRow, ErrorText, Eyebrow, Field, Grid2, InfoRow, Loading, NumberField, Placeholder, SeatRow, Segmented, Slip, SlipHead, Stack, TextField } from '../components/ui'
+import { LinkText, ShortLink } from '../components/LinkText'
+import { Button, ButtonRow, EditButton, ErrorText, Eyebrow, Field, Grid2, InfoRow, Loading, NumberField, Placeholder, SeatRow, Segmented, Slip, SlipHead, Stack, TextField } from '../components/ui'
 import { useIsOrga, useSession, type ActiveTrip } from '../lib/session'
 import { quoted, useUndoDelete } from '../lib/undo'
 
@@ -37,33 +38,42 @@ function Stay({ trip }: { trip: NonNullable<ActiveTrip> }) {
   const canEdit = isOrga && !trip.archived
 
   return (
-    <TripModuleLayout module="stay" title={data?.stay.name ?? 'Unterkunft'} sub={data?.stay.summary ?? undefined}>
+    <TripModuleLayout
+      module="stay"
+      title={data?.stay.name ?? 'Unterkunft'}
+      sub={data?.stay.summary ? <LinkText text={data.stay.summary} /> : undefined}
+      action={canEdit && !editing && data ? <EditButton glass label="Unterkunft bearbeiten" onClick={() => setEditing(true)} /> : undefined}
+    >
       {data === undefined ? (
         <Loading />
       ) : editing && canEdit ? (
         <StayEdit tripId={trip.id} data={data} onDone={() => setEditing(false)} />
       ) : (
-        <StayView data={data} readOnly={trip.archived} onEdit={canEdit ? () => setEditing(true) : undefined} />
+        <StayView data={data} readOnly={trip.archived} />
       )}
     </TripModuleLayout>
   )
 }
 
-function StayView({ data, readOnly, onEdit }: { data: StayData; readOnly: boolean; onEdit?: () => void }) {
+/** Shown for a field nobody has filled in yet, so it's clear it's still open rather than missing. */
+const OPEN = 'Noch offen'
+const openStyle = { color: 'var(--ink-3)', fontWeight: 400 } as const
+
+function StayView({ data, readOnly }: { data: StayData; readOnly: boolean }) {
   const takeBed = useMutation(api.stay.takeBed)
   const [error, setError] = useState('')
   const s = data.stay
-  const info = (
-    [
-      ['WLAN', s.wifiName],
-      ['Passwort', s.wifiPassword],
-      ['Schlüsselbox', s.keybox],
-      ['Gastgeber', s.host],
-    ] as Array<[string, string | null]>
-  ).filter((r): r is [string, string] => !!r[1])
+  const info: Array<[string, string | null]> = [
+    ['WLAN', s.wifiName],
+    ['Passwort', s.wifiPassword],
+    ['Schlüsselbox', s.keybox],
+    ['Gastgeber', s.host],
+  ]
   const myRoom = data.rooms.find((r) => r.id === data.myRoomId)
-  const empty = !s.address && !s.checkIn && !s.checkOut && info.length === 0 && data.rooms.length === 0 && s.houseRules.length === 0 && !s.towels && !s.bedding
-  const linen = ([['Handtücher', s.towels], ['Bettwäsche', s.bedding]] as Array<[string, Linen]>).filter((r): r is [string, NonNullable<Linen>] => !!r[1])
+  const linen: Array<[string, Linen]> = [
+    ['Handtücher', s.towels],
+    ['Bettwäsche', s.bedding],
+  ]
 
   const take = async (roomId: Id<'rooms'>) => {
     setError('')
@@ -76,65 +86,58 @@ function StayView({ data, readOnly, onEdit }: { data: StayData; readOnly: boolea
 
   return (
     <Stack>
-      {onEdit && (
-        <Button variant="ghost" size="sm" style={{ alignSelf: 'flex-start' }} onClick={onEdit}>
-          Bearbeiten
-        </Button>
-      )}
-      {empty && <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-3)' }}>Noch keine Infos zur Unterkunft.</div>}
-      {s.address && (
-        <Slip style={{ padding: 10 }}>
-          <Placeholder style={{ height: 150 }}>Foto vom Chalet</Placeholder>
-          <div style={{ padding: '10px 4px 2px', font: 'var(--type-body-s)', color: 'var(--ink-2)' }}>{s.address}</div>
-          <div style={{ padding: '0 4px 4px' }}>
-            <ButtonLink href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}`} size="sm" style={{ marginTop: 8 }}>
-              In Karten öffnen →
-            </ButtonLink>
-          </div>
-        </Slip>
-      )}
-      {(s.checkIn || s.checkOut) && (
-        <Grid2>
-          {s.checkIn && (
-            <Slip style={{ padding: 14 }}>
-              <Eyebrow>Check-in</Eyebrow>
-              <div style={{ font: 'var(--type-display-s)', marginTop: 6 }}>{s.checkIn}</div>
-            </Slip>
-          )}
-          {s.checkOut && (
-            <Slip style={{ padding: 14 }}>
-              <Eyebrow>Check-out</Eyebrow>
-              <div style={{ font: 'var(--type-display-s)', marginTop: 6 }}>{s.checkOut}</div>
-            </Slip>
-          )}
-        </Grid2>
-      )}
-      {linen.length > 0 && (
-        <Grid2>
-          {linen.map(([label, value]) => (
-            <Slip key={label} style={{ padding: 14 }}>
-              <Eyebrow alert={value === 'bring'}>{label}</Eyebrow>
-              <div style={{ font: 'var(--type-display-s)', marginTop: 6, color: value === 'bring' ? 'var(--terracotta-ink)' : undefined }}>
-                {value === 'bring' ? 'Selber mitbringen' : 'Vorhanden'}
-              </div>
-            </Slip>
+      <Slip style={{ padding: 10 }}>
+        {s.address ? (
+          <MapPreview address={s.address} />
+        ) : (
+          <Placeholder style={{ height: 150 }}>Adresse noch offen</Placeholder>
+        )}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 4px 4px', font: 'var(--type-body-s)' }}>
+          <InfoRow label="Adresse">{s.address ? <span style={{ overflowWrap: 'anywhere' }}><LinkText text={s.address} /></span> : <span style={openStyle}>{OPEN}</span>}</InfoRow>
+          <InfoRow label="Link">{s.link ? <ShortLink url={s.link} /> : <span style={openStyle}>{OPEN}</span>}</InfoRow>
+        </div>
+      </Slip>
+      <Grid2>
+        {(
+          [
+            ['Check-in', s.checkIn],
+            ['Check-out', s.checkOut],
+          ] as const
+        ).map(([label, value]) => (
+          <Slip key={label} style={{ padding: 14 }}>
+            <Eyebrow>{label}</Eyebrow>
+            <div style={{ font: 'var(--type-display-s)', marginTop: 6, color: value ? undefined : 'var(--ink-3)' }}>{value ?? OPEN}</div>
+          </Slip>
+        ))}
+      </Grid2>
+      <Grid2>
+        {linen.map(([label, value]) => (
+          <Slip key={label} style={{ padding: 14 }}>
+            <Eyebrow alert={value === 'bring'}>{label}</Eyebrow>
+            <div style={{ font: 'var(--type-display-s)', marginTop: 6, color: value === 'bring' ? 'var(--terracotta-ink)' : value ? undefined : 'var(--ink-3)' }}>
+              {value === 'bring' ? 'Selber mitbringen' : value === 'provided' ? 'Vorhanden' : 'Unklar'}
+            </div>
+          </Slip>
+        ))}
+      </Grid2>
+      <Slip>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, font: 'var(--type-body-s)' }}>
+          {info.map(([label, value]) => (
+            <InfoRow key={label} label={label}>
+              {value ? <span style={{ overflowWrap: 'anywhere' }}><LinkText text={value} /></span> : <span style={openStyle}>{OPEN}</span>}
+            </InfoRow>
           ))}
-        </Grid2>
-      )}
-      {info.length > 0 && (
-        <Slip>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, font: 'var(--type-body-s)' }}>
-            {info.map(([label, value]) => (
-              <InfoRow key={label} label={label}>
-                {value}
-              </InfoRow>
-            ))}
-          </div>
-        </Slip>
-      )}
-      {data.rooms.length > 0 && (
-        <Slip tape="sage">
-          <SlipHead title="Zimmer" meta={myRoom ? `Du schläfst im ${myRoom.name}` : 'Du hast noch keins gewählt'} alert={!myRoom} />
+        </div>
+      </Slip>
+      <Slip tape="sage">
+        <SlipHead
+          title="Zimmer"
+          meta={data.rooms.length === 0 ? undefined : myRoom ? `Du schläfst im ${myRoom.name}` : 'Du hast noch keins gewählt'}
+          alert={data.rooms.length > 0 && !myRoom}
+        />
+        {data.rooms.length === 0 ? (
+          <div style={{ font: 'var(--type-body-s)', color: 'var(--ink-3)', marginTop: 8 }}>Zimmer noch offen</div>
+        ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
             {data.rooms.map((r) => {
               const seats = [...r.occupants, ...Array.from({ length: Math.max(0, r.capacity - r.occupants.length) }, () => null)]
@@ -152,20 +155,53 @@ function StayView({ data, readOnly, onEdit }: { data: StayData; readOnly: boolea
               )
             })}
           </div>
-          <ErrorText>{error}</ErrorText>
-        </Slip>
-      )}
-      {s.houseRules.length > 0 && (
-        <Slip>
-          <div className="hd-slip__title">Hausregeln</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10, font: 'var(--type-body-s)', color: 'var(--ink-2)' }}>
-            {s.houseRules.map((rule, i) => (
-              <span key={i}>{rule}</span>
-            ))}
-          </div>
-        </Slip>
-      )}
+        )}
+        <ErrorText>{error}</ErrorText>
+      </Slip>
+      <Slip>
+        <div className="hd-slip__title">Hausregeln</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10, font: 'var(--type-body-s)', color: s.houseRules.length ? 'var(--ink-2)' : 'var(--ink-3)' }}>
+          {s.houseRules.length === 0 ? (
+            <span>Noch keine</span>
+          ) : (
+            s.houseRules.map((rule, i) => (
+              <span key={i} style={{ overflowWrap: 'anywhere' }}>
+                <LinkText text={rule} />
+              </span>
+            ))
+          )}
+        </div>
+      </Slip>
     </Stack>
+  )
+}
+
+/**
+ * Map of the area around the address (Google Maps embed, needs no key). It can't be dragged or zoomed in
+ * place, so swiping the page still works; a tap opens the address in the maps app.
+ */
+function MapPreview({ address }: { address: string }) {
+  const q = encodeURIComponent(address)
+  return (
+    <a
+      href={`https://www.google.com/maps/search/?api=1&query=${q}`}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`${address} in Karten öffnen`}
+      style={{ position: 'relative', display: 'block', height: 160, borderRadius: 10, overflow: 'hidden', border: 'var(--border)', background: 'var(--paper-sunk)' }}
+    >
+      <iframe
+        title={`Karte: ${address}`}
+        src={`https://maps.google.com/maps?q=${q}&z=14&output=embed`}
+        loading="lazy"
+        tabIndex={-1}
+        referrerPolicy="no-referrer-when-downgrade"
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, pointerEvents: 'none' }}
+      />
+      <span className="hd-btn hd-btn--sm" style={{ position: 'absolute', right: 8, bottom: 8 }}>
+        In Karten öffnen →
+      </span>
+    </a>
   )
 }
 
@@ -178,6 +214,7 @@ function StayEdit({ tripId, data, onDone }: { tripId: Id<'trips'>; data: StayDat
     name: s.name ?? '',
     summary: s.summary ?? '',
     address: s.address ?? '',
+    link: s.link ?? '',
     checkIn: s.checkIn ?? '',
     checkOut: s.checkOut ?? '',
     wifiName: s.wifiName ?? '',
@@ -213,6 +250,7 @@ function StayEdit({ tripId, data, onDone }: { tripId: Id<'trips'>; data: StayDat
           <TextField label="Name" value={f.name} onChange={set('name')} placeholder="Chalet Bergsonne" />
           <TextField label="Kurzbeschreibung" value={f.summary} onChange={set('summary')} placeholder="6 Zimmer · 16 Schlafplätze · Whirlpool" />
           <TextField label="Adresse" value={f.address} onChange={set('address')} placeholder="Voa Principala 41, 7078 Lenzerheide" />
+          <TextField label="Link zur Unterkunft" value={f.link} onChange={set('link')} placeholder="airbnb.ch/rooms/…" />
           <Grid2>
             <TextField label="Check-in" value={f.checkIn} onChange={set('checkIn')} placeholder="Sa 16:00" />
             <TextField label="Check-out" value={f.checkOut} onChange={set('checkOut')} placeholder="Sa 10:00" />

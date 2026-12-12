@@ -204,7 +204,7 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
                   title="Wer fährt"
                   meta={
                     data.rides.needSeat.length > 0
-                      ? `${joinNames(data.rides.needSeat.map(nameOf))} ${data.rides.needSeat.length === 1 ? 'braucht' : 'brauchen'} einen Platz`
+                      ? `${data.rides.needSeat.length} ${data.rides.needSeat.length === 1 ? 'braucht' : 'brauchen'} einen Platz`
                       : 'Alle haben einen Platz'
                   }
                   alert={data.rides.needSeat.length > 0}
@@ -216,7 +216,7 @@ function TripHome({ me, trip }: { me: Me; trip: NonNullable<ActiveTrip> }) {
                       <SeatRow seats={car.seats} />
                     </div>
                   ))}
-                  {data.rides.cars.length === 0 && <span style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>Noch keine Fahrten.</span>}
+                  {data.rides.cars.length === 0 && <span style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>Noch keine Autos angelegt</span>}
                 </div>
               </Slip>
             )}

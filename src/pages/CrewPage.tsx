@@ -50,26 +50,34 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
     }
   }
 
-  const open = crew?.members.filter((m) => m.placeholder).length ?? 0
-
   const sub = crew
     ? [`${crew.dabei} dabei`, `${crew.vielleicht} vielleicht`, crew.gaeste ? `${crew.gaeste} ${crew.gaeste === 1 ? 'Gast' : 'Gäste'}` : null].filter(Boolean).join(' · ')
     : undefined
 
   return (
-    <TripModuleLayout module="crew" title="Die Herde" sub={sub}>
+    <TripModuleLayout
+      module="crew"
+      title="Die Herde"
+      sub={sub}
+      action={
+        <Button size="sm" onClick={() => void shareLink()}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3v12" />
+            <path d="m7 8 5-5 5 5" />
+            <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+          </svg>
+          {copied ? 'Kopiert' : 'Link teilen'}
+        </Button>
+      }
+    >
       {crew === undefined ? (
         <Loading />
       ) : (
         <Stack>
           <div className="hd-slip" style={{ padding: '6px 14px' }}>
             {crew.members.map((m) => {
-              const parts: string[] = []
-              if (m.placeholder) parts.push('Noch nicht angemeldet')
-              if (m.status === 'gast') parts.push('Zählt bei der Planung noch nicht mit')
-              if (trip.modules.rides) parts.push(m.car ?? (m.takesTrain ? 'Reist individuell an' : 'Braucht einen Platz'))
-              if (trip.modules.stay) parts.push(m.room ?? 'Noch kein Bett')
-              const tag = m.status === 'gast' ? 'Gast' : (m.tag ?? (m.placeholder ? 'Offen' : m.status === 'vielleicht' ? 'Vielleicht' : null))
+              // Only two things per person: registered or not, and who is Orga.
+              const registered = !m.placeholder
               const openName = m.placeholder ? { id: m.person.id, name: m.placeholder.name } : null
               const guestOf = m.status === 'gast' && isOrga && !m.isSelf ? { id: m.person.id, name: m.person.name } : null
               const content = (
@@ -77,9 +85,11 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
                   <Avatar person={m.person} size="lg" />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ font: '500 14px var(--font-ui)' }}>{m.isSelf ? `${m.person.name} (du)` : m.person.name}</div>
-                    {parts.length > 0 && <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>{parts.join(' · ')}</div>}
+                    <div style={{ font: 'var(--type-caption)', color: registered ? 'var(--ink-3)' : 'var(--terracotta-deep)' }}>
+                      {registered ? 'Registriert' : 'Noch nicht registriert'}
+                    </div>
                   </div>
-                  {tag && <Chip tone="quiet">{tag}</Chip>}
+                  {m.tag === 'Orga' && <Chip tone="quiet">Orga</Chip>}
                 </>
               )
               if ((!openName && !guestOf) || trip.archived) {
@@ -102,19 +112,13 @@ function Crew({ trip }: { trip: NonNullable<ActiveTrip> }) {
             })}
           </div>
           {notice && <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)' }}>{notice}</div>}
-          {!trip.archived && open > 0 && (
-            <div style={{ font: 'var(--type-caption)', color: 'var(--ink-3)' }}>
-              {open === 1 ? '1 Name ist' : `${open} Namen sind`} noch offen. Wer den Link öffnet, wählt nach der Anmeldung seinen Namen aus und übernimmt Auto, Bett und Dienste.
-            </div>
-          )}
-          <ButtonRow>
-            {!trip.archived && (
+          {!trip.archived && (
+            <ButtonRow>
               <Button variant="primary" onClick={() => { setNotice(null); setAdding(true) }}>
                 Mitreisende hinzufügen
               </Button>
-            )}
-            <Button onClick={() => void shareLink()}>{copied ? 'Link kopiert' : 'Link teilen'}</Button>
-          </ButtonRow>
+            </ButtonRow>
+          )}
         </Stack>
       )}
       {adding && <AddSheet tripId={trip.id} onClose={() => setAdding(false)} onDone={(msg) => { setAdding(false); setNotice(msg) }} />}
