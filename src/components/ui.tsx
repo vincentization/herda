@@ -221,7 +221,7 @@ export function SeatRow({ seats, size = 'md', onSeatClick }: { seats: Array<Avat
       {seats.map((s, i) => {
         // Kinder & Hunde: tinted like their avatar, with the head on big seats.
         const style: CSSProperties = s?.companion
-          ? { background: `color-mix(in srgb, var(--${s.color}) 20%, var(--paper-raised))`, borderColor: `var(--${s.color})`, color: 'var(--ink)' }
+          ? { background: `color-mix(in srgb, var(--${s.color}) 20%, var(--paper-raised))`, borderColor: `var(--${s.color})`, color: `var(--${s.color})` }
           : s
             ? { background: `var(--${s.color})`, color: INK_TEXT[s.color] ? 'var(--ink)' : 'var(--paper-raised)' }
             : { background: 'var(--paper-raised)', color: 'var(--ink)' }
