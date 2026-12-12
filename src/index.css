@@ -42,8 +42,9 @@ img, video, canvas { max-width: 100%; }
 
 :root {
   /* iOS 26 softens everything just below the status bar (scroll-edge blur/fade, a bit deeper than the
-     safe area). Top bars start this far below the safe area so logo and buttons stay clear of it. */
-  --top-gap: 16px;
+     safe area). Top bars start this far below the safe area so logo, titles and buttons stay clear of it
+     (16px still left their top edge soft on iPhone 17 Pro). */
+  --top-gap: 28px;
   /* Pill nav's distance from the screen bottom: like the iOS 26 floating tab bar, it sits over the lower part of
      the safe area, just clear of the home indicator (≈22px on Face ID iPhones), not on top of the whole inset. */
   --nav-bottom: max(22px, calc(env(safe-area-inset-bottom) - 12px));
