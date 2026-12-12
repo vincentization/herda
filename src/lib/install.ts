@@ -2,6 +2,7 @@
 // as an installed app, and the browser's own install prompt where there is one
 // (Chrome/Edge on Android and desktop; Safari has none, so iOS gets instructions).
 import { useSyncExternalStore } from 'react'
+import { useToastShown } from './notifications'
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>
@@ -40,8 +41,8 @@ export function isInstalled(): boolean {
   return window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 }
 
-/** The browser's install prompt, or null where the browser offers none (yet). */
-export function useInstallPrompt(): (() => Promise<void>) | null {
+/** The browser's install prompt, or null where the browser offers none (yet). Resolves to whether it was installed. */
+export function useInstallPrompt(): (() => Promise<boolean>) | null {
   const available = useSyncExternalStore(
     (l) => {
       listeners.add(l)
@@ -52,12 +53,13 @@ export function useInstallPrompt(): (() => Promise<void>) | null {
   if (!available) return null
   return async () => {
     const e = deferredPrompt
-    if (!e) return
+    if (!e) return false
     await e.prompt()
-    await e.userChoice
+    const { outcome } = await e.userChoice
     // A prompt can only be used once.
     deferredPrompt = null
     notify()
+    return outcome === 'accepted'
   }
 }
 
@@ -65,4 +67,17 @@ export function useInstallPrompt(): (() => Promise<void>) | null {
 export function useOfferInstall(): boolean {
   const install = useInstallPrompt()
   return !isInstalled() && (platform() !== 'other' || install !== null)
+}
+
+/** NotificationToast key of the "herda als App" hint. */
+export const INSTALL_TOAST_KEY = 'install'
+
+/**
+ * The "herda als App" hint is still waiting: it stays the first toast until it is closed (or herda
+ * got installed), and only after that herda asks about notifications (PushPrompt).
+ */
+export function useInstallHintPending(): boolean {
+  const offer = useOfferInstall()
+  const dismissed = useToastShown(INSTALL_TOAST_KEY)
+  return offer && !dismissed
 }

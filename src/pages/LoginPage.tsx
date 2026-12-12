@@ -1,12 +1,13 @@
 // LOGIN (design: "Herda App v4 DE" → LOGIN). Email + password, or a sign-in link by email (same account).
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { useConvexAuth, useMutation } from 'convex/react'
-import { useSendEmailMagicLink, type SendResult } from '@convex-dev/auth/methods/email-magic-link/react'
+import { useConvexAuth } from 'convex/react'
+import { useSendEmailMagicLink } from '@convex-dev/auth/methods/email-magic-link/react'
 import { useSignInWithEmailPassword, useStartPasswordRecovery } from '@convex-dev/auth/methods/email-password/react'
 import { api } from '../../convex/_generated/api'
+import { Sent } from '../components/EmailSent'
 import { Button, ErrorText, Loading, Segmented } from '../components/ui'
-import { passwordErrorText } from '../lib/authErrors'
+import { passwordErrorText, sendErrorText } from '../lib/authErrors'
 
 /** sessionStorage key for the page to open after sign-in (read by MagicLinkPage). */
 const NEXT_KEY = 'herda.next'
@@ -15,98 +16,12 @@ function safeNext(next: string | null): string | null {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : null
 }
 
-function sendErrorText(userError: Extract<SendResult, { success: false }>['userError']): string {
-  switch (userError.error) {
-    case 'INVALID_EMAIL':
-      return 'Das ist keine gültige E-Mail-Adresse.'
-    case 'RATE_LIMITED':
-      return `Zu viele Versuche. Versuch es in ${Math.max(1, Math.ceil(userError.retryAfterMs / 60_000))} Min nochmal.`
-    case 'OTHER_ERROR':
-      return 'Der Link konnte nicht gesendet werden. Versuch es nochmal.'
-    default:
-      return userError satisfies never
-  }
-}
-
 /** Sign in to an existing account, or create a new one (magic link only). */
 type Intent = 'signin' | 'signup'
 
 const labelStyle = { display: 'flex', flexDirection: 'column', gap: 6 } as const
 const labelText = { font: '600 12px var(--font-ui)', color: 'var(--ink-2)' } as const
 const fullWidth = { width: '100%', justifyContent: 'center' } as const
-
-/**
- * "Link gesendet" confirmation, for the sign-in link as well as password recovery. With `codeFor`, the
- * sign-in mail also carries a 6-digit code: typing it here signs in without opening the link in this browser.
- */
-function Sent({ children, onBack, back, codeFor }: { children: ReactNode; onBack: () => void; back: string; codeFor?: string }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
-      <div style={{ font: 'var(--type-body)', textWrap: 'pretty' }}>{children}</div>
-      <div style={{ font: 'var(--type-meta)', color: 'var(--ink-2)' }}>
-        {codeFor ? 'Öffne den Link in diesem Browser oder gib den Code aus der Mail hier ein. Beides gilt 10 Minuten.' : 'Öffne ihn in diesem Browser. Er gilt 10 Minuten.'}
-      </div>
-      {codeFor && <CodeForm email={codeFor} />}
-      <div>
-        <Button variant="ghost" size="sm" onClick={onBack}>{back}</Button>
-      </div>
-    </div>
-  )
-}
-
-/** The 6-digit code from the sign-in mail: traded for the link's code, then signed in like the link. */
-function CodeForm({ email }: { email: string }) {
-  const redeem = useMutation(api.loginCodes.redeem)
-  const navigate = useNavigate()
-  const [code, setCode] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    const digits = code.replace(/\D/g, '')
-    if (digits.length !== 6) {
-      setError('Der Code hat 6 Ziffern.')
-      return
-    }
-    setBusy(true)
-    setError(null)
-    try {
-      const emailCode = await redeem({ email, code: digits })
-      if (emailCode) {
-        navigate(`/anmelden/link?code=${encodeURIComponent(emailCode)}`, { replace: true })
-        return
-      }
-      setError('Der Code stimmt nicht oder ist abgelaufen. Nimm den aus der neusten Mail.')
-    } catch {
-      setError('Das hat nicht geklappt. Versuch es nochmal.')
-    }
-    setBusy(false)
-  }
-
-  return (
-    <form onSubmit={(e) => void submit(e)} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <label htmlFor="login-code" style={labelText}>Code aus der Mail</label>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <input
-          id="login-code"
-          name="code"
-          className="hd-input"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9 ]*"
-          maxLength={7}
-          placeholder="123456"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          style={{ flex: 1, minWidth: 0, font: '600 18px/1 var(--font-ui)', letterSpacing: '.2em' }}
-        />
-        <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Moment …' : 'Anmelden'}</Button>
-      </div>
-      <ErrorText>{error}</ErrorText>
-    </form>
-  )
-}
 
 function Or() {
   return (
@@ -295,8 +210,10 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
-  // New people are the ones who get lost, so the page opens on "Neu bei herda".
-  const [intent, setIntent] = useState<Intent>('signup')
+  // New people are the ones who get lost, so the page opens on "Neu bei herda". From a trip link
+  // they only land here via "lieber mit Passwort" (the email-only way is on the link's page itself).
+  const fromTripLink = next?.startsWith('/j/') ?? false
+  const [intent, setIntent] = useState<Intent>(fromTripLink ? 'signin' : 'signup')
 
   useEffect(() => {
     if (next) sessionStorage.setItem(NEXT_KEY, next)
@@ -334,6 +251,11 @@ export default function LoginPage() {
           />
           {intent === 'signup' ? <SignUpForm email={email} setEmail={setEmail} /> : <SignInForm email={email} setEmail={setEmail} />}
         </div>
+        {fromTripLink ? (
+          <div>
+            <Button variant="ghost" size="sm" onClick={() => navigate(next ?? '/')}>← Zurück zur Einladung</Button>
+          </div>
+        ) : (
         <form onSubmit={join} className="hd-slip hd-slip--callout" style={{ boxShadow: 'none', padding: 14 }}>
           <div className="hd-eyebrow" style={{ color: 'var(--terracotta-deep)' }}>Reise-Link bekommen?</div>
           <div style={{ font: 'var(--type-body-s)', marginTop: 6 }}>Öffne einfach den Link. Oder gib hier den Code am Ende des Links ein.</div>
@@ -342,6 +264,7 @@ export default function LoginPage() {
             <Button type="submit">Beitreten</Button>
           </div>
         </form>
+        )}
       </div>
     </div>
   )

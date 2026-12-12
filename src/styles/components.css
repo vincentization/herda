@@ -65,12 +65,14 @@
 .hd-avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:600 10px/1 var(--font-ui);flex:none;background:var(--lake);color:var(--paper-raised)}
 .hd-avatar--s{width:28px;height:28px;font-size:9.5px}
 .hd-avatar--l{width:36px;height:36px;font-size:11px}
-.hd-avatar--terracotta{background:var(--terracotta);color:var(--paper-raised)}
-.hd-avatar--sage{background:var(--sage);color:var(--ink)}
-.hd-avatar--mustard{background:var(--mustard);color:var(--ink)}
-.hd-avatar--lake{background:var(--lake);color:var(--paper-raised)}
-.hd-avatar--plum{background:var(--plum);color:var(--paper-raised)}
-.hd-avatar--khaki{background:var(--khaki);color:var(--paper-raised)}
+.hd-avatar--terracotta{--av:var(--terracotta);background:var(--terracotta);color:var(--paper-raised)}
+.hd-avatar--sage{--av:var(--sage);background:var(--sage);color:var(--ink)}
+.hd-avatar--mustard{--av:var(--mustard);background:var(--mustard);color:var(--ink)}
+.hd-avatar--lake{--av:var(--lake);background:var(--lake);color:var(--paper-raised)}
+.hd-avatar--plum{--av:var(--plum);background:var(--plum);color:var(--paper-raised)}
+.hd-avatar--khaki{--av:var(--khaki);background:var(--khaki);color:var(--paper-raised)}
+/* Kinder & Hunde: light tint of their colour, ringed, with a small face instead of initials */
+.hd-avatar--companion{background:color-mix(in srgb,var(--av,var(--lake)) 20%,var(--paper-raised));color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--av,var(--lake))}
 .hd-avatar-stack{display:flex}
 .hd-avatar-stack>.hd-avatar{margin-left:-6px;border:2px solid var(--paper)}
 .hd-avatar-stack>.hd-avatar:first-child{margin-left:0}

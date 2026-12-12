@@ -6,6 +6,7 @@ import { ConvexError } from 'convex/values'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import type { Person } from './ui'
+import { JoinSteps } from './JoinSteps'
 import { Avatar, Button, ErrorText, TextField } from './ui'
 
 function errorText(e: unknown): string {
@@ -43,6 +44,7 @@ export function ClaimScreen({ tripId, tripName, people, myName }: { tripId: Id<'
   return (
     <div className="app">
       <div style={{ padding: '36px 20px 40px', display: 'flex', flexDirection: 'column', gap: 22 }}>
+        <JoinSteps current={3} />
         <div style={{ padding: '0 4px' }}>
           <div className="hd-eyebrow">{tripName}</div>
           <div style={{ font: 'var(--type-display-m)', marginTop: 10 }}>{guest ? 'Wie heisst du?' : 'Wer bist du?'}</div>

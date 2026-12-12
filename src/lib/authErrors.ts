@@ -1,4 +1,5 @@
-// German texts for the user errors of @convex-dev/auth's password flows.
+// German texts for the user errors of @convex-dev/auth's password and sign-in link flows.
+import type { SendResult } from '@convex-dev/auth/methods/email-magic-link/react'
 
 type AuthUserError = { error: string; retryAfterMs?: number; minimumLength?: number; maximumLength?: number }
 
@@ -36,5 +37,19 @@ export function passwordErrorText(userError: AuthUserError): string {
       return 'Dieser Link gehört zu einem anderen Konto.'
     default:
       return 'Das hat nicht geklappt. Versuch es nochmal.'
+  }
+}
+
+/** Sending a sign-in link failed. */
+export function sendErrorText(userError: Extract<SendResult, { success: false }>['userError']): string {
+  switch (userError.error) {
+    case 'INVALID_EMAIL':
+      return 'Das ist keine gültige E-Mail-Adresse.'
+    case 'RATE_LIMITED':
+      return `Zu viele Versuche. Versuch es in ${Math.max(1, Math.ceil(userError.retryAfterMs / 60_000))} Min nochmal.`
+    case 'OTHER_ERROR':
+      return 'Der Link konnte nicht gesendet werden. Versuch es nochmal.'
+    default:
+      return userError satisfies never
   }
 }

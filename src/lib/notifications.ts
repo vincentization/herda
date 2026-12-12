@@ -1,6 +1,6 @@
 // Neuigkeiten: the bell's number (open tasks + unread news), the app icon badge, and which
 // toasts were already shown on this device (each toast shows once, then lives in Neuigkeiten).
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
@@ -43,9 +43,23 @@ export function toastShown(key: string): boolean {
   return shownSet().has(key)
 }
 
+const shownListeners = new Set<() => void>()
+
 export function markToastShown(key: string) {
   const keys = [...shownSet(), key].slice(-100)
   localStorage.setItem(SHOWN_KEY, JSON.stringify(keys))
+  shownListeners.forEach((l) => l())
+}
+
+/** toastShown as a hook: re-renders when the toast gets closed (e.g. the install hint, see PushPrompt). */
+export function useToastShown(key: string): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      shownListeners.add(l)
+      return () => shownListeners.delete(l)
+    },
+    () => toastShown(key),
+  )
 }
 
 /** "5 Min", "1 Std", "Gestern", "Mo", "3. Aug" */

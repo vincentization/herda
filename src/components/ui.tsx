@@ -3,7 +3,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 
 export type Color = 'terracotta' | 'sage' | 'mustard' | 'lake' | 'plum' | 'khaki'
-export type Person = { id: string; name: string; initials: string; color: Color }
+export type Companion = 'kind' | 'hund'
+export type Person = { id: string; name: string; initials: string; color: Color; companion?: Companion | null }
 
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(' ')
 
@@ -172,15 +173,52 @@ export function StatTile({ value, label, center, style }: { value: ReactNode; la
 
 /* ---------- People ---------- */
 
-export function Avatar({ person, size = 'md', style }: { person: Pick<Person, 'initials' | 'color'>; size?: 'sm' | 'md' | 'lg'; style?: CSSProperties }) {
+type AvatarPerson = Pick<Person, 'initials' | 'color'> & { companion?: Companion | null }
+
+/** Kinder and Hunde: a small face instead of initials (stroke icons, 24×24). */
+export function CompanionIcon({ companion, size = 16 }: { companion: Companion; size?: number }) {
   return (
-    <span className={cx('hd-avatar', 'hd-avatar--' + person.color, size === 'sm' && 'hd-avatar--s', size === 'lg' && 'hd-avatar--l')} style={style}>
-      {person.initials}
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {companion === 'hund' ? (
+        <>
+          {/* head with long floppy ears, eyes and nose */}
+          <path d="M7.5 10c0-3 2-5.5 4.5-5.5s4.5 2.5 4.5 5.5v4.5c0 2.8-2 5-4.5 5s-4.5-2.2-4.5-5Z" />
+          <path d="M8.2 6.8C6 5.6 3.5 6.5 3.5 9.5c0 2 .8 4 2 5.2.8.8 2 .3 2-1V10" />
+          <path d="M15.8 6.8c2.2-1.2 4.7-.3 4.7 2.7 0 2-.8 4-2 5.2-.8.8-2 .3-2-1V10" />
+          <circle cx="10.2" cy="11" r="1" fill="currentColor" stroke="none" />
+          <circle cx="13.8" cy="11" r="1" fill="currentColor" stroke="none" />
+          <ellipse cx="12" cy="15" rx="1.5" ry="1.05" fill="currentColor" stroke="none" />
+        </>
+      ) : (
+        <>
+          {/* round face with a curl of hair and a smile */}
+          <circle cx="12" cy="13" r="7.5" />
+          <path d="M12 5.5c-.5-1.7.6-3 2.3-3" />
+          <circle cx="9.4" cy="12.3" r="1" fill="currentColor" stroke="none" />
+          <circle cx="14.6" cy="12.3" r="1" fill="currentColor" stroke="none" />
+          <path d="M9.4 15.6c1.4 1.3 3.8 1.3 5.2 0" />
+        </>
+      )}
+    </svg>
+  )
+}
+
+const COMPANION_NAME: Record<Companion, string> = { kind: 'Kind', hund: 'Hund' }
+
+export function Avatar({ person, size = 'md', style }: { person: AvatarPerson; size?: 'sm' | 'md' | 'lg'; style?: CSSProperties }) {
+  const companion = person.companion
+  return (
+    <span
+      className={cx('hd-avatar', 'hd-avatar--' + person.color, size === 'sm' && 'hd-avatar--s', size === 'lg' && 'hd-avatar--l', companion && 'hd-avatar--companion')}
+      style={style}
+      title={companion ? COMPANION_NAME[companion] : undefined}
+    >
+      {companion ? <CompanionIcon companion={companion} size={size === 'sm' ? 16 : size === 'lg' ? 21 : 19} /> : person.initials}
     </span>
   )
 }
 
-export function AvatarStack({ people, size = 'sm' }: { people: Array<Pick<Person, 'initials' | 'color'> & { id?: string }>; size?: 'sm' | 'md' | 'lg' }) {
+export function AvatarStack({ people, size = 'sm' }: { people: Array<AvatarPerson & { id?: string }>; size?: 'sm' | 'md' | 'lg' }) {
   return (
     <span className="hd-avatar-stack">
       {people.map((p, i) => (
@@ -193,15 +231,18 @@ export function AvatarStack({ people, size = 'sm' }: { people: Array<Pick<Person
 const INK_TEXT: Record<string, boolean> = { sage: true, mustard: true }
 
 /** Car seats / beds as circles — filled with the person's colour, empty = paper. */
-export function SeatRow({ seats, size = 'md', onSeatClick }: { seats: Array<Pick<Person, 'initials' | 'color'> | null>; size?: 'md' | 'lg'; onSeatClick?: (index: number) => void }) {
+export function SeatRow({ seats, size = 'md', onSeatClick }: { seats: Array<AvatarPerson | null>; size?: 'md' | 'lg'; onSeatClick?: (index: number) => void }) {
   return (
     <span className="hd-seats" style={{ gap: size === 'lg' ? 6 : 4 }}>
       {seats.map((s, i) => {
-        const style: CSSProperties = s
-          ? { background: `var(--${s.color})`, color: INK_TEXT[s.color] ? 'var(--ink)' : 'var(--paper-raised)' }
-          : { background: 'var(--paper-raised)', color: 'var(--ink)' }
+        // Kinder & Hunde: tinted like their avatar, with the little face on big seats.
+        const style: CSSProperties = s?.companion
+          ? { background: `color-mix(in srgb, var(--${s.color}) 20%, var(--paper-raised))`, borderColor: `var(--${s.color})`, color: 'var(--ink)' }
+          : s
+            ? { background: `var(--${s.color})`, color: INK_TEXT[s.color] ? 'var(--ink)' : 'var(--paper-raised)' }
+            : { background: 'var(--paper-raised)', color: 'var(--ink)' }
         const className = cx('hd-seat', size === 'lg' && 'hd-seat--l')
-        const label = size === 'lg' && s ? s.initials : ''
+        const label = size === 'lg' && s ? (s.companion ? <CompanionIcon companion={s.companion} size={15} /> : s.initials) : ''
         if (onSeatClick && !s) {
           return (
             <button key={i} type="button" className={className} style={{ ...style, cursor: 'pointer', padding: 0 }} onClick={() => onSeatClick(i)} aria-label="Platz nehmen" />
